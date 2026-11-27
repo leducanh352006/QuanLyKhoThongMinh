@@ -11,7 +11,7 @@
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-  "postStartCommand": "bash .devcontainer/chay-ung-dung.sh",
+  "postStartCommand": "bash .devcontainer/chay-ung-dung.sh mo-cong",
   "postAttachCommand": "bash .devcontainer/chay-ung-dung.sh",
   "customizations": {
     "vscode": {

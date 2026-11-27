@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Chạy ứng dụng ở cổng 5141 (nếu chưa chạy) và mở cổng cho người ngoài xem.
-# Gọi mỗi lần codespace bật lên hoặc mở lại cửa sổ, kể cả sau khi codespace tự tắt vì để lâu không dùng.
+# Chạy ứng dụng ở cổng 5141 nếu chưa chạy. Gọi mỗi lần codespace bật lên hoặc mở lại cửa sổ.
+# Tham số "mo-cong" (chỉ dùng khi codespace bật lên) thì đặt thêm cổng 5141 Public; mở lại cửa sổ không đụng tới cổng,
+# để ai đã tắt Public sau khi demo thì cổng vẫn tắt.
 cd "$(dirname "$0")/.."
 
 if ! pgrep -f '[Q]uanLyKho.Web' > /dev/null; then
@@ -8,6 +9,8 @@ if ! pgrep -f '[Q]uanLyKho.Web' > /dev/null; then
   setsid nohup dotnet run --no-build --project src/QuanLyKho.Web --launch-profile http --urls http://0.0.0.0:5141 \
     > /tmp/quanlykho.log 2>&1 < /dev/null &
 fi
+
+[ "$1" = "mo-cong" ] || exit 0
 
 # Mỗi lần bật lại, Codespaces đưa cổng về Private (chỉ chủ codespace mở được).
 # Chờ ứng dụng trả lời (tối đa 5 phút) rồi đặt cổng Public, thử lại 3 lần; không được thì ghi rõ cách làm tay.
@@ -23,7 +26,7 @@ for lan in 1 2 3; do
   fi
   sleep 10
 done
-echo "KHÔNG đặt được cổng 5141 Public (xem lỗi ở trên). Làm tay: tab Cổng, chuột phải dòng 5141, Khả năng hiển thị cổng, Public."
+echo "KHÔNG đặt được cổng 5141 Public (token của codespace có thể không đủ quyền, xem lỗi ở trên). Làm tay: tab Cổng, chuột phải dòng 5141, Khả năng hiển thị cổng, Public."
 exit 1
 EOF
 setsid nohup bash /tmp/quanlykho-mo-cong.sh > /tmp/quanlykho-cong.log 2>&1 < /dev/null &

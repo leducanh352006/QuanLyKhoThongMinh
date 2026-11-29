@@ -12,10 +12,11 @@ Thời lượng gợi ý: 15 phút (1' mở đầu, 2' bài toán, 2' kiến tr�
 
    Mở `http://localhost:5141` bằng Chrome toàn màn hình (cửa sổ hẹp sẽ ra giao diện điện thoại).
 2. Mật khẩu 4 tài khoản (`quantri`, `quanlykho`, `thukho`, `nhanvienbh`) là giá trị `Auth:SeedPassword` trong User Secrets: `dotnet user-secrets list --project src/QuanLyKho.Web`. Mở sẵn 3 cửa sổ ẩn danh, mỗi cửa sổ một vai trò (quản lý kho, thủ kho, nhân viên bán hàng) để khỏi đăng xuất đăng nhập giữa chừng.
-3. **Dùng CSDL sạch cho buổi demo thật.** CSDL `QuanLyKho` hiện có dữ liệu thử cũ (kho "Kho demo T4-3", "Shoppe Express", biến thể "Size S, đỏ", phiếu NK000059). Trang Sơ đồ vị trí mặc định mở kho đầu danh sách, tức kho demo trống, nên dễ ra màn hình toàn số 0. Cách sạch nhất: đổi `Initial Catalog` trong chuỗi kết nối ở User Secrets sang một tên mới (ví dụ `QuanLyKho_Demo`), chạy lại; ứng dụng tự tạo bảng và nạp đúng bộ dữ liệu mẫu. Tập dượt trên một CSDL, trình bày thật trên một CSDL khác, vì demo làm đổi tồn (không có nút reset).
-4. Số liệu demo tính theo ngày hôm nay của máy (29/11/2026 khi viết). Lô kem hạn 31/03/2027 còn khoảng 120 ngày, nên ví dụ "hạn còn tối thiểu 200 ngày" chỉ ra đúng kết quả nếu ngày máy gần ngày này.
-5. Chép sẵn vào Notepad các mã để gõ thay cho máy quét (gõ xong nhấn Enter): ô `O-K1-A1-02`, ô `O-K1-A2-01`, lô `LO-2610-003`, mã vạch kem `8930000000035`, mã vạch tai nghe `8930000000042`, ô Kho quầy `O-K2-A1-02`. Mã lô của hàng nhập mới có dạng `LO-<số phiếu>-<số dòng>` (ví dụ `LO-NK000002-01`), đọc từ tem in hoặc từ màn hình kiểm tra.
-6. Các nút "Xác nhận phiếu", v.v. hiện hộp thoại confirm của trình duyệt: nhớ bấm OK, và báo người xem rằng đó là bước xác nhận có chủ ý. Khi chạy thử qua công cụ tự động, hộp thoại này làm cú bấm tưởng như "không ăn".
+3. **Demo trên CSDL thật `QuanLyKho`** (SQL Server Express). Không tạo CSDL khác: lỗi của dữ liệu thật phải lộ ra ở đây. Trước khi demo, mở `/HeThong/LichSuTon/DoiChieu` để chắc "Khớp". CSDL này còn dữ liệu thử cũ (kho "Kho demo T4-3", "Shoppe Express", biến thể "Size S, đỏ", phiếu NK000059). Trang Sơ đồ vị trí mặc định mở kho đầu danh sách (kho demo trống), nên luôn chọn **Kho tổng** trước. Ứng dụng khởi động khoảng 1 phút (migrate + nạp dữ liệu mẫu), nên bật trước giờ trình bày.
+4. **Tồn trên CSDL thật đã đổi sau buổi tập dượt 29/11/2026** (xem mục 5, phần "Kết quả trên CSDL thật"). Các con số trong ví dụ báo cáo mục 3.4 (30 kem, hạn còn ≥ 200 ngày) **không lặp lại được nữa**, vì lô `LO-2610-003` chỉ còn 6. Khi demo lại, dùng số nhỏ hơn: ví dụ xuất 10 kem với hạn còn ≥ 200 ngày. Theo quy tắc FEFO, G1 dự kiến lấy 6 từ lô `LO-2610-003` (hạn 30/09/2027) rồi 4 từ lô `LO-NK000136-01` (hạn 15/01/2028); trường hợp này chưa chạy thử, nên bấm thử một lần. Không có nút reset tồn.
+5. Số liệu demo tính theo ngày hôm nay của máy (29/11/2026 khi viết). Lô kem hạn 31/03/2027 còn khoảng 120 ngày, nên ví dụ "hạn còn tối thiểu 200 ngày" chỉ ra đúng kết quả nếu ngày máy gần ngày này.
+6. Chép sẵn vào Notepad các mã để gõ thay cho máy quét (gõ xong nhấn Enter): ô `O-K1-A1-02`, ô `O-K1-A2-01`, lô `LO-2610-003`, mã vạch kem `8930000000035`, mã vạch tai nghe `8930000000042`, ô Kho quầy `O-K2-A1-02`. Mã lô của hàng nhập mới có dạng `LO-<số phiếu>-<số dòng>` (ví dụ `LO-NK000002-01`), đọc từ tem in hoặc từ màn hình kiểm tra.
+7. Các nút "Xác nhận phiếu", v.v. hiện hộp thoại confirm của trình duyệt: nhớ bấm OK, và báo người xem rằng đó là bước xác nhận có chủ ý. Khi chạy thử qua công cụ tự động, hộp thoại này làm cú bấm tưởng như "không ăn".
 ## 1. Mở đầu (1 phút)
 
 **NÓI:** Đề tài là web quản lý kho cho doanh nghiệp bán lẻ 2 đến 3 kho. Ba chữ đóng khung: **ghi đúng** (tồn luôn khớp sổ, không âm), **quét mã** (quét sai thì chặn), **gợi ý có giải thích** (AI đề xuất lấy hàng ở đâu, xếp hàng vào đâu; người duyệt mới có hiệu lực). Có 4 nghiệp vụ: nhập, xuất, kiểm kê, chuyển kho; 4 vai trò: quản trị, quản lý kho, thủ kho, nhân viên bán hàng.
@@ -52,7 +53,19 @@ Quy tắc xuyên suốt để nhắc: hàng mới về nằm ở ô tiếp nhậ
 
 ## 5. Demo (8 phút) theo thứ tự nên làm
 
-Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mục 3.4. Mọi mục 5.1 đến 5.8 đã được chạy thử thật trên một CSDL tập dượt ngày 29/11/2026, kể cả các tình huống lỗi (quét sai, vượt tồn, nhận thiếu, phân loại phát sinh, mở khóa ô); số liệu G1 và G2 khớp báo cáo. Chỉ còn hoàn tất phiếu kiểm là chưa chạy được, vì chức năng này chưa làm.
+Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mục 3.4. Mọi mục 5.1 đến 5.8 đã được chạy thử thật ngày 29/11/2026, kể cả các tình huống lỗi (quét sai, vượt tồn, tự duyệt, nhận thiếu, phân loại phát sinh, mở khóa ô); số liệu G1 và G2 khớp báo cáo. Chỉ còn hoàn tất phiếu kiểm là chưa chạy được, vì chức năng này chưa làm.
+
+**Kết quả trên CSDL thật `QuanLyKho` (29/11/2026).** Trước khi chạy: đối chiếu sổ cái "Khớp". Đã chạy trọn: NK000136 (10 kem, G2 chọn A2-01, S = 0,43) → Hoàn tất; XK000111 (30 kem, G1 chọn lô `LO-2610-003` ô A1-02, ngày nhập 28/10/2026 lấy từ sổ cái) → Hoàn tất; CK000001 (10 tai nghe Kho tổng → Kho quầy, 200.000 ₫, nhận 8, trả 2 về kho đi) → Đã nhận; KK000008 (Kho quầy, một phần, hệ thống 13, đếm 12, phân loại hư hỏng) → Đang kiểm, ô đã mở khóa tay. Chặn đúng: lưu phiếu xuất 100 tai nghe (*"còn 60"*), quét sai ô khi xếp, gửi thẳng lệnh tự duyệt phiếu chuyển (*"Bạn không thể tự duyệt phiếu chuyển do chính mình lập hoặc đếm."*, máy chủ chặn chứ không chỉ ẩn nút). Sau khi chạy: đối chiếu sổ cái vẫn "Khớp", log máy chủ không có lỗi, không còn ô nào bị khóa. Tồn hiện tại:
+
+| Kho, ô | Hàng, lô | Tồn |
+|---|---|---|
+| Kho tổng, A1-01 | Kem `LO-2609-001` (hạn 31/03/2027) | 24 |
+| Kho tổng, A1-02 | Kem `LO-2610-003` (hạn 30/09/2027) | 6 |
+| Kho tổng, A2-01 | Kem `LO-NK000136-01` (hạn 15/01/2028) | 10 |
+| Kho tổng, A2-01 | Tai nghe `LO-2610-004` | 52 |
+| Kho quầy, A1-02 | Tai nghe `LO-2610-004` | 13 (đếm thực tế 12, chênh lệch chưa duyệt vì T3-7 chưa làm) |
+
+Áo thun không đổi so với dữ liệu mẫu.
 
 ### 5.1 Phân quyền và menu theo vai trò (30 giây) ✔
 **LÀM:** Đăng nhập `quanlykho`, chỉ trang chủ (5 nhóm menu). Mở cửa sổ `nhanvienbh`: chỉ thấy Xuất kho. **NÓI:** Menu chỉ ẩn hiện; quyền được kiểm ở máy chủ bằng `[CanQuyen]`, gõ thẳng URL cũng bị chặn. Quản trị xem tiếp `/HeThong/PhanQuyen` (ma trận Xem, Thêm, Sửa, Xóa, Duyệt).

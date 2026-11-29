@@ -52,7 +52,7 @@ Quy tắc xuyên suốt để nhắc: hàng mới về nằm ở ô tiếp nhậ
 
 ## 5. Demo (8 phút) theo thứ tự nên làm
 
-Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mục 3.4. Các mục **5.3, 5.4, 5.6, 5.7** (nhập kho + G2, xuất kho + G1, chuyển kho, kiểm kê) đã được chạy thử thật từ đầu đến cuối trên một CSDL tập dượt ngày 29/11/2026; số liệu G1 và G2 khớp báo cáo. Các mục **5.1, 5.2, 5.5, 5.8** (menu theo vai trò, thử hàng vừa ô, đối chiếu sổ cái, trang hiệu quả) chỉ dựa trên mã nguồn và báo cáo, nên hãy bấm thử một lần trước giờ trình bày. Ba tình huống cũng chưa chạy trực tiếp: báo thiếu tồn khi duyệt xuất, nhận thiếu hàng ở chuyển kho, hoàn tất kiểm kê (chưa làm).
+Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mục 3.4. Mọi mục 5.1 đến 5.8 đã được chạy thử thật trên một CSDL tập dượt ngày 29/11/2026, kể cả các tình huống lỗi (quét sai, vượt tồn, nhận thiếu, phân loại phát sinh, mở khóa ô); số liệu G1 và G2 khớp báo cáo. Chỉ còn hoàn tất phiếu kiểm là chưa chạy được, vì chức năng này chưa làm.
 
 ### 5.1 Phân quyền và menu theo vai trò (30 giây) ✔
 **LÀM:** Đăng nhập `quanlykho`, chỉ trang chủ (5 nhóm menu). Mở cửa sổ `nhanvienbh`: chỉ thấy Xuất kho. **NÓI:** Menu chỉ ẩn hiện; quyền được kiểm ở máy chủ bằng `[CanQuyen]`, gõ thẳng URL cũng bị chặn. Quản trị xem tiếp `/HeThong/PhanQuyen` (ma trận Xem, Thêm, Sửa, Xóa, Duyệt).
@@ -79,7 +79,7 @@ Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mụ
 
 **Hai khoảnh khắc đáng diễn:**
 - ✔ Nếu `quanlykho` vừa lập vừa duyệt thì hệ thống báo *"Bạn không thể tự duyệt phiếu xuất do chính mình lập hoặc đếm."* Nên cố tình làm thử một lần để chứng minh tách quyền.
-- Tạo phiếu Tai nghe 100 cái (tồn 60) rồi duyệt: báo thiếu, nêu "cần 100, còn 60", phiếu vẫn ở Nháp để sửa (QT-X2).
+- ✔ `nhanvienbh` lập phiếu Tai nghe 100 cái ở Kho tổng: hệ thống chặn **ngay khi lưu nháp**, không đợi tới lúc duyệt, với thông báo *"Tai nghe Bluetooth (Màu đen): vượt tồn khả dụng trong kho (còn 60)."* (con số là tồn khả dụng lúc đó). Lúc duyệt hệ thống vẫn kiểm lại và giữ chỗ trong một giao dịch, phòng khi tồn đổi giữa lúc lưu và lúc duyệt (QT-X2). Thiếu chọn mặt hàng thì báo *"Chọn mặt hàng cho mỗi dòng."*
 
 ### 5.5 Sổ cái và đối chiếu (30 giây)
 **LÀM:** `/HeThong/LichSuTon`: thấy các dòng Nhận hàng, Sắp xếp, Xuất kho, mỗi dòng có chứng từ và người thực hiện. Bấm "Đối chiếu sổ cái với tồn kho". **NÓI:** Sổ chỉ thêm, không sửa; tổng sổ luôn bằng tồn hiện tại, nên truy vết được mọi con số.
@@ -91,13 +91,16 @@ Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mụ
 3. `thukho`: **Xuất hàng (quét mã)** → quét ô `O-K1-A2-01`, lô `LO-2610-004`, mã vạch `8930000000042` → Xác nhận xuất (phiếu Đang vận chuyển, hàng không thuộc kho nào).
 4. `thukho`: **Nhận hàng** → quét ô `O-K2-A1-02`, lô `LO-2610-004`, số thực nhận 20 → Xác nhận nhận. Phiếu **Đã nhận**; tồn tai nghe: Kho tổng 60 → 40, Kho quầy 5 → 25. ✔
 
-Ở bước 1, chỉ vào dòng "Chi phí ước tính" (250.000 ₫) ngay khi nhập số lượng: chi phí tính lại theo từng thay đổi. Lưu ý ô đang khóa kiểm kê không hiện trong danh sách "Xếp vào ô".
+Ở bước 1, chỉ vào dòng "Chi phí ước tính" (250.000 ₫) ngay khi nhập số lượng: chi phí tính lại theo từng thay đổi. Lưu ý ô đang khóa kiểm kê không hiện trong danh sách "Xếp vào ô". Nút "Xác nhận xuất" chỉ bấm được khi đã quét đủ ô, lô và mã vạch của mọi dòng.
+
+**Tình huống nhận thiếu (đã chạy thử, nếu còn giờ):** lập thêm một phiếu 10 tai nghe, duyệt, xuất như trên. Ở bước Nhận, sửa số thực nhận thành 8: ô "Lý do lệch" hiện ra và bắt buộc (ví dụ "2 hộp móp khi vận chuyển"). Phiếu chuyển sang **Nhận một phần**, cột Chênh lệch ghi "Thiếu 2" kèm lý do. Thủ kho chỉ thấy dòng *"Chỉ quản lý kho được xử lý chênh lệch."* `quanlykho` mở phiếu, chọn **Nhập tại kho đến** hoặc **Trả về kho đi**, ghi nguyên nhân rồi lưu. Ví dụ chọn trả về: *"Đã trả 2 của lô LO-2610-004 về Ô A2-01 (kho đi)."* Phiếu thành Đã nhận. Đối chiếu sổ cái sau đó vẫn "Khớp".
 
 ### 5.7 Kiểm kê (cuối cùng, 30 giây) ⚠
 **LÀM (thủ kho cũng tạo được phiếu kiểm):**
 1. `/HangHoa/PhieuKiem/Tao`: Kho quầy cửa hàng, loại **Một phần** (không chọn Toàn bộ), tích mặt hàng Tai nghe, thêm người tham gia "Thủ kho (mẫu)" → Tạo phiếu và bắt đầu kiểm. ✔ Phiếu **Đang kiểm**; ô bị khóa; bảng "Số hệ thống tại thời điểm bắt đầu kiểm" cho Ô A1-02, lô LO-2610-004 = 25 (đã gồm 20 cái vừa chuyển đến).
 2. **Kiểm đếm**: quét ô `O-K2-A1-02`, lô `LO-2610-004`, số thực tế 24 → Ghi số đếm. ✔ Báo *"hệ thống 25, thực tế 24, thiếu 1"*, dòng vào tab Thiếu, xử lý "Chờ duyệt".
-3. **Ghi nhận phát sinh** → "Phân loại": chọn loại (Thiếu hoặc thừa, Hư hỏng hoặc hết hạn, Sai vị trí, Sai mã hàng) và nguyên nhân. Hệ thống nói rõ "Chưa duyệt được: còn 1 / 1 dòng lệch chưa phân loại".
+3. **Ghi nhận phát sinh** → "Phân loại": chọn loại (Thiếu hoặc thừa, Hư hỏng hoặc hết hạn, Sai vị trí, Sai mã hàng) và nguyên nhân. Trước khi phân loại, hệ thống báo "Chưa duyệt được: còn 1 / 1 dòng lệch chưa phân loại". ✔ Chọn "Hư hỏng hoặc hết hạn", nguyên nhân "Hộp móp, đã tách khỏi kệ" → *"Đã phân loại hết… phiếu đủ điều kiện sang bước duyệt."* Bước duyệt chưa có trên giao diện.
+4. ✔ `quanlykho` vào Sơ đồ vị trí Kho quầy → **Mở khóa kiểm kê** → *"Đã mở khóa ô 'Ô A1-02'."* Ô xuất hiện lại trong danh sách xếp hàng của phiếu chuyển. Phiếu kiểm vẫn ở trạng thái "Đang kiểm", vì mở khóa tay không gắn với phiếu.
 
 **Cảnh báo:** trên giao diện không có nút Hoàn tất phiếu nên ô **không tự mở khóa**. Muốn mở: `quanlykho` hoặc `quantri` vào `/HeThong/ViTri`, chọn kho, bấm **"Mở khóa kiểm kê"** ở ô đang khóa (thủ kho không thấy nút này, và bị chặn ở máy chủ). Ô khóa không nhập, xuất, chuyển được, nên **để mục này làm sau cùng**. **NÓI:** Hệ thống làm đến bước ghi nhận phát sinh; duyệt phát sinh và hoàn tất là phần còn dang dở, ghi rõ trong báo cáo.
 
@@ -113,7 +116,7 @@ Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mụ
 - AI giải thích được và không tự quyết: có lý do bằng số, người duyệt hoặc sửa hoặc từ chối, gợi ý lỗi thì vẫn làm tay.
 
 **Chưa tốt (nên nói trước khi bị hỏi):**
-1. Kiểm kê dừng ở bước ghi nhận phát sinh (T3-7, T3-8): chưa duyệt, chưa sinh phiếu Thừa/Thiếu từ giao diện, chưa tự mở khóa ô.
+1. Kiểm kê dừng ở bước ghi nhận phát sinh (T3-7, T3-8): chưa duyệt, chưa sinh phiếu Thừa/Thiếu từ giao diện, chưa tự mở khóa ô. Mở khóa tay ở Sơ đồ vị trí không đổi trạng thái phiếu kiểm, nên phiếu "Đang kiểm" có thể nằm cạnh ô đã mở khóa.
 2. AI là heuristic, không phải học máy; G3 (nhập bổ sung) và G4 (luân chuyển tối ưu) đã bỏ khỏi phạm vi. Trọng số G2 chưa tinh chỉnh trên dữ liệu thật; "độ gần" tính theo cây vị trí chứ không theo đường đi thật.
 3. Kiểm sức chứa theo tổng thể tích là xấp xỉ, không mô phỏng cách xếp hàng.
 4. Không có giá, đơn mua, giá trị tồn, kế toán, đồng bộ sàn. Nhân viên bán hàng chưa xem được tồn khả dụng; phiếu đã duyệt chưa có hạn giữ hàng; chưa cảnh báo lô sắp hết hạn.

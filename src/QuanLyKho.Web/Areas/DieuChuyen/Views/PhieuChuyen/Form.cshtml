@@ -69,7 +69,7 @@
                     <option value="">-- Chọn tuyến --</option>
                     @foreach (var t in tuyen)
                     {
-                        <option value="@t.MaKhoXuat-@t.MaKhoNhap" data-c="@t.DonGiaVC" data-f="@t.PhiChuyen"
+                        <option value="@t.MaKhoXuat-@t.MaKhoNhap" data-c="@t.DonGiaVC.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-f="@t.PhiChuyen.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                 selected="@(t.MaKhoXuat == Model.MaKhoXuat && t.MaKhoNhap == Model.MaKhoNhap)">@t.Ten</option>
                     }
                 </select>
@@ -286,8 +286,7 @@ else
                 var khoXuat = document.getElementById('MaKhoXuat'), khoNhap = document.getElementById('MaKhoNhap');
                 var chiPhi = document.getElementById('chiPhi');
                 var mau = bang.querySelector('tr').cloneNode(true);   // dòng mẫu để thêm dòng mới
-                var oThongBao = document.querySelector('[data-quet-ma-thongbao]');
-                function bao(t) { setTimeout(function () { oThongBao.textContent = t; }, 0); }   // sau thông báo mặc định của quet-ma.js
+                function bao(t, loai) { QuetMa.bao(null, t, loai); }
 
                 // Đặt lại tên ô nhập theo thứ tự dòng: ChiTiet[0].MaLo, ChiTiet[0].SoLuong...
                 function danhSo() {
@@ -347,14 +346,14 @@ else
                 // Quét mã lô: chọn đúng (lô, ô) đầu tiên còn hàng ở kho đi; điền vào dòng trống hoặc thêm dòng mới.
                 document.addEventListener('quetma:them', function (e) {
                     var ma = e.detail.giaTri.trim().toLowerCase();
-                    if (khoXuat.value === '0') { bao('Chọn tuyến trước khi quét.'); return; }
+                    if (khoXuat.value === '0') { bao('Chọn tuyến trước khi quét.', 'loi'); return; }
                     var op = Array.prototype.find.call(mau.querySelectorAll('.chon-nguon option[data-kho]'),
                         function (o) { return o.dataset.kho === khoXuat.value && o.dataset.lo.toLowerCase() === ma; });
-                    if (!op) { bao('Không có lô "' + e.detail.giaTri + '" còn hàng ở kho đi.'); return; }
+                    if (!op) { bao('Sai mã: không có lô "' + e.detail.giaTri + '" còn hàng ở kho đi. Chưa thêm dòng nào.', 'loi'); return; }
                     var tr = Array.prototype.find.call(bang.querySelectorAll('tr'), function (r) { return !r.querySelector('.chon-nguon').value; }) || themDong();
                     tr.querySelector('.chon-nguon').value = op.value; ganNguon(tr);
                     tr.querySelector('.so-luong').focus();
-                    bao('Đã thêm lô ' + op.dataset.lo + '. Nhập số lượng và chọn ô xếp ở kho đến.');
+                    bao('Đã thêm lô ' + op.dataset.lo + '. Nhập số lượng và chọn ô xếp ở kho đến.', 'tot');
                 });
 
                 danhSo(); doiTuyen(); bang.querySelectorAll('tr').forEach(ganNguon);

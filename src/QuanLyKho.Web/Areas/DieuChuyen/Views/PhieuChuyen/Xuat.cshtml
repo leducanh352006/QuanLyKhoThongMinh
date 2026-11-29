@@ -56,23 +56,23 @@
         (function () {
             var the = Array.prototype.slice.call(document.querySelectorAll('.dong-chuyen'));
             var nut = document.getElementById('nutXuat');
-            var oThongBao = document.querySelector('[data-quet-ma-thongbao]');
-            function bao(t) { setTimeout(function () { oThongBao.textContent = t; }, 0); }   // sau thông báo mặc định của quet-ma.js
+            function bao(t, loai) { QuetMa.bao(null, t, loai); }
             var ten = { o: 'ô', lo: 'lô', bt: 'mã vạch' };
             function buocCon(d) { return !d.querySelector('.f-o').value ? 'o' : !d.querySelector('.f-lo').value ? 'lo' : !d.querySelector('.f-bt').value ? 'bt' : null; }
 
             document.addEventListener('quetma:them', function (e) {
                 var d = the.find(function (x) { return buocCon(x); });
-                if (!d) { bao('Đã quét đủ mọi dòng. Bấm Xác nhận xuất.'); return; }
+                if (!d) { bao('Đã quét đủ mọi dòng. Bấm Xác nhận xuất.', 'tin'); return; }
                 var buoc = buocCon(d), ma = e.detail.giaTri.toLowerCase();
-                var can = d.dataset['ma' + (buoc === 'o' ? 'O' : buoc === 'lo' ? 'Lo' : 'Bt')].toLowerCase();
-                if (ma !== can) { bao('Mã "' + e.detail.giaTri + '" không khớp. Hãy quét đúng ' + ten[buoc] + ' của dòng trên cùng còn chờ.'); return; }
+                var can = d.dataset['ma' + (buoc === 'o' ? 'O' : buoc === 'lo' ? 'Lo' : 'Bt')];
+                if (ma !== can.toLowerCase()) { bao('Sai mã: "' + e.detail.giaTri + '". Cần quét ' + ten[buoc] + ' ' + can + ' của dòng trên cùng còn chờ. Chưa ghi gì.', 'loi'); return; }
                 d.querySelector('.f-' + buoc).value = e.detail.giaTri;
                 var nhan = d.querySelector('[data-slot="' + buoc + '"]');
                 nhan.textContent = 'Đã quét ' + ten[buoc]; nhan.className = 'nhan nhan-tot';
                 var conLai = the.filter(function (x) { return buocCon(x); }).length;
                 nut.disabled = conLai > 0;
-                bao(conLai > 0 ? 'Đúng ' + ten[buoc] + '. Còn ' + conLai + ' dòng chưa quét xong.' : 'Đã quét đủ mọi dòng. Bấm Xác nhận xuất.');
+                bao(conLai > 0 ? 'Đúng ' + ten[buoc] + '. Còn ' + conLai + ' dòng chưa quét xong.' : 'Đúng ' + ten[buoc] + '. Đã quét đủ mọi dòng: bấm Xác nhận xuất.', 'tot');
+                if (!conLai) { nut.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
             });
         })();
     </script>

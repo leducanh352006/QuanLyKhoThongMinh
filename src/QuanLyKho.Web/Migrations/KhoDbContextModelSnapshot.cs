@@ -431,6 +431,21 @@ namespace QuanLyKho.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("QuanLyKho.Web.Areas.HangHoa.Models.NhaCungCapSanPham", b =>
+                {
+                    b.Property<int>("MaNCC")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaSP")
+                        .HasColumnType("int");
+
+                    b.HasKey("MaNCC", "MaSP");
+
+                    b.HasIndex("MaSP");
+
+                    b.ToTable("NhaCungCapSanPham", (string)null);
+                });
+
             modelBuilder.Entity("QuanLyKho.Web.Areas.HangHoa.Models.PhieuKiem", b =>
                 {
                     b.Property<int>("MaPK")
@@ -1562,6 +1577,21 @@ namespace QuanLyKho.Web.Migrations
                         .WithMany()
                         .HasForeignKey("MaBT")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("QuanLyKho.Web.Areas.HangHoa.Models.NhaCungCapSanPham", b =>
+                {
+                    b.HasOne("QuanLyKho.Web.Areas.HangHoa.Models.NhaCungCap", null)
+                        .WithMany()
+                        .HasForeignKey("MaNCC")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("QuanLyKho.Web.Areas.HangHoa.Models.SanPham", null)
+                        .WithMany()
+                        .HasForeignKey("MaSP")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

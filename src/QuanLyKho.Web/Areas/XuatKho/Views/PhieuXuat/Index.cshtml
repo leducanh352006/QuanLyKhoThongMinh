@@ -17,8 +17,8 @@
 
 <form method="get" asp-action="Index" class="mb-3 row g-2 align-items-end">
     <div class="col-md-4">
-        <label for="loQ" class="form-label">Số phiếu</label>
-        <input id="loQ" name="q" class="form-control" value="@q" placeholder="Ví dụ: XK000012" maxlength="20" />
+        <label for="loQ" class="form-label">Số phiếu hoặc nơi nhận</label>
+        <input id="loQ" name="q" class="form-control" value="@q" placeholder="Ví dụ: XK000012 hoặc tên khách hàng" maxlength="150" />
     </div>
     <div class="col-md-3">
         <label for="loTu" class="form-label">Từ ngày</label>
@@ -47,7 +47,7 @@ else
             <thead>
                 <tr>
                     <th scope="col">Số phiếu</th><th scope="col">Loại</th><th scope="col">Thời gian</th><th scope="col">Kho</th>
-                    <th scope="col">Đối tượng</th><th scope="col" class="text-end">Số dòng</th><th scope="col">Trạng thái</th>
+                    <th scope="col">Nơi nhận</th><th scope="col" class="text-end">Số dòng</th><th scope="col">Trạng thái</th>
                     <th scope="col"><span class="visually-hidden">Thao tác</span></th>
                 </tr>
             </thead>

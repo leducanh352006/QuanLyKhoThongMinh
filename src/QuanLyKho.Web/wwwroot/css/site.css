@@ -98,6 +98,9 @@ body { background: var(--k-nen); color: var(--k-chu); line-height: 1.5; }
 
 /* ---- Khung chính: Menu Slate trái & Vùng làm việc sáng phải ---- */
 .khung { display: block; }
+/* Chưa đăng nhập: không có cột menu. Không bỏ được: ở màn hình >= 992px, .khung trong @media bên dưới thành lưới 2 cột;
+   quy tắc này có độ ưu tiên cao hơn nên giữ trang đăng nhập 1 cột, không chừa cột menu trống. */
+.khung.khung-mot-cot { display: block; }
 .thanh-menu {
     --bs-offcanvas-bg: var(--k-ink);
     --bs-offcanvas-color: #f8fafc;
@@ -228,7 +231,24 @@ body { background: var(--k-nen); color: var(--k-chu); line-height: 1.5; }
 .quet-ma { max-width: 36rem; }
 .quet-ma .form-control { font-size: 1.2rem; min-height: 3.1rem; }
 .quet-ma .btn { min-height: 3.1rem; }
-.quet-ma-video { width: 100%; max-width: 28rem; margin-top: .75rem; border-radius: .5rem; background: #000; }
+.quet-ma-video { width: 100%; max-width: 28rem; margin-top: .75rem; border-radius: .5rem; background: #000; border: 3px solid transparent; }
+.quet-ma-video--thay { animation: quet-ma-thay .6s ease-out; }
+@keyframes quet-ma-thay { from { border-color: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, .35); } to { border-color: transparent; box-shadow: none; } }
+
+/* Khung thông báo kết quả quét: tin (xanh dương), tot (xanh lá), loi (đỏ). Rỗng thì ẩn. */
+.quet-ma-tb {
+    margin-top: .6rem; padding: .7rem .9rem; border-radius: .5rem;
+    border-left: .35rem solid; font-size: 1.05rem; font-weight: 600; line-height: 1.4;
+}
+.quet-ma-tb:empty { display: none; }
+.quet-ma-tb--tin { background: var(--k-lam-nen); color: var(--k-lam-chu); border-color: var(--k-chinh); }
+.quet-ma-tb--tot { background: var(--k-tot-nen); color: var(--k-tot-chu); border-color: #16a34a; }
+.quet-ma-tb--loi { background: var(--k-loi-nen); color: var(--k-loi-chu); border-color: #dc2626; }
+.quet-ma-tb--tot::before { content: "✓ "; }
+.quet-ma-tb--loi::before { content: "✕ "; }
+.quet-ma-tb--moi { animation: quet-ma-nhay .45s ease-out; }
+@keyframes quet-ma-nhay { from { transform: scale(1.03); filter: brightness(1.08); } to { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .quet-ma-tb--moi, .quet-ma-video--thay { animation: none; } }
 
 /* ---- Màn hình Đăng nhập mới ---- */
 .khung-dang-nhap-ngoai { display: flex; justify-content: center; padding: 1.5rem 0 2.5rem; }

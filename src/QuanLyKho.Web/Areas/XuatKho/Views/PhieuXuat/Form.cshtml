@@ -53,8 +53,13 @@
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label" for="DoiTuong">Đối tượng (không bắt buộc)</label>
-                <input class="form-control" id="DoiTuong" name="DoiTuong" maxlength="150" value="@Model.DoiTuong" />
+                <label class="form-label" for="DoiTuong" id="nhanDoiTuong">Nơi nhận hàng</label>
+                <input class="form-control" id="DoiTuong" name="DoiTuong" maxlength="150" value="@Model.DoiTuong" list="dsNoiNhan" autocomplete="off"
+                       placeholder="Khách hàng, cửa hàng hoặc đơn vị nhận" aria-describedby="goiYDoiTuong" />
+                <datalist id="dsNoiNhan">
+                    @foreach (var ten in (List<string>)ViewBag.NoiNhanCu) { <option value="@ten"></option> }
+                </datalist>
+                <div class="form-text" id="goiYDoiTuong">Bắt buộc: ghi rõ hàng xuất cho ai để tra lại được về sau.</div>
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="ThamChieu">Tham chiếu (không bắt buộc)</label>
@@ -117,7 +122,12 @@
             {
                 @if (coApDungG1)
                 {
-                    <button type="submit" class="btn btn-outline-success" form="formGoiY">Gợi ý lô, ô để lấy hàng</button>
+                    <span class="input-group w-auto">
+                        <label class="input-group-text" for="hanCon" title="Chỉ gợi ý lô còn hạn dùng ít nhất chừng này ngày; để trống nếu bên mua không yêu cầu">Hạn còn ít nhất</label>
+                        <input class="form-control" style="max-width:6rem" type="number" min="0" max="3650" id="hanCon" name="hanCon" form="formGoiY" placeholder="0" />
+                        <span class="input-group-text">ngày</span>
+                        <button type="submit" class="btn btn-outline-success" form="formGoiY">Gợi ý lô, ô để lấy hàng</button>
+                    </span>
                 }
                 <button type="submit" class="btn btn-success" form="formDuyet"
                         onclick="return confirm('Duyệt phiếu? Sau khi duyệt sẽ không sửa được nữa. Thay đổi chưa lưu sẽ mất.');">Duyệt phiếu</button>
@@ -147,7 +157,6 @@
 
 @if (!laMoi && coApDungG1)
 {
-    <h2 class="h5 mt-4">Gợi ý lô, ô cần lấy</h2>
     @await Component.InvokeAsync("DuyetGoiY", new { loai = QuanLyKho.Web.Contracts.LoaiGoiY.G1, maPX = Model.MaPX })
 }
 
@@ -177,9 +186,16 @@
         const loaiPhieu = document.getElementById('LoaiPhieu');
         const oPhieuNhapGoc = document.getElementById('oPhieuNhapGoc');
         const oLyDo = document.getElementById('oLyDo');
+        const doiTuong = document.getElementById('DoiTuong'), goiYDoiTuong = document.getElementById('goiYDoiTuong');
         function capNhatHienThi() {
             const laTraHang = loaiPhieu.value === '@PhieuXuat.TraLaiHangMua';
             const laHuyHang = loaiPhieu.value === '@PhieuXuat.HuyHang';
+            // Nơi nhận: bắt buộc với loại Khác; trả lại hàng mua do máy chủ tự ghi nhà cung cấp; hủy hàng không đi đâu nên không bắt buộc.
+            doiTuong.required = !laTraHang && !laHuyHang;
+            doiTuong.readOnly = laTraHang;
+            goiYDoiTuong.textContent = laTraHang ? 'Tự ghi nhà cung cấp của phiếu nhập gốc khi lưu.'
+                : laHuyHang ? 'Không bắt buộc với hàng hủy (vd. đơn vị thu gom).'
+                : 'Bắt buộc: ghi rõ hàng xuất cho ai để tra lại được về sau.';
             oPhieuNhapGoc.hidden = !laTraHang;
             oLyDo.hidden = !laHuyHang;
             if (!laTraHang) document.getElementById('MaPNGoc').value = '';

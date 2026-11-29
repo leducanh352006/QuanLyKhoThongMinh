@@ -81,7 +81,7 @@ public sealed class GoiYService(
             await store.NhanXuLy(maGoiY, TrangThaiGoiY.TuChoi, maNguoiDuyet, Bay(), ct) ? KetQua.Ok() : await DaXuLyMoiNhat(maGoiY, ct), ct);
         if (!kq.ThanhCong) return kq;
 
-        await audit.Ghi(maNguoiDuyet, "Từ chối gợi ý AI", chiTiet: $"{g.Loai} #{maGoiY}" + (lyDo is null ? "" : $": {lyDo}"), ct: ct);
+        await audit.Ghi(maNguoiDuyet, "Từ chối gợi ý", chiTiet: $"{g.Loai} #{maGoiY}" + (lyDo is null ? "" : $": {lyDo}"), ct: ct);
         return KetQua.Ok($"Đã từ chối gợi ý {g.Loai} #{maGoiY}; không có thao tác nào được tạo.");
     }
 
@@ -130,7 +130,7 @@ public sealed class GoiYService(
         }, ct);
         if (!kq.ThanhCong) return kq;
 
-        var hanhDong = trangThaiMoi == TrangThaiGoiY.DaSuaVaDuyet ? "Sửa và duyệt gợi ý AI" : "Duyệt gợi ý AI";
+        var hanhDong = trangThaiMoi == TrangThaiGoiY.DaSuaVaDuyet ? "Sửa và duyệt gợi ý" : "Duyệt gợi ý";
         await audit.Ghi(maNguoiDuyet, hanhDong, chiTiet: $"{g.Loai} #{maGoiY}{MoTaPhieu(thamChieuMoi!)}", ct: ct);
         return KetQua.Ok($"Đã {(trangThaiMoi == TrangThaiGoiY.DaSuaVaDuyet ? "sửa và duyệt" : "duyệt")} gợi ý {g.Loai} #{maGoiY}; hệ thống đã tạo thao tác{MoTaPhieu(thamChieuMoi!)}.");
     }

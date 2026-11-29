@@ -8,6 +8,7 @@
     var dsKho = (Dictionary<int, string>)ViewBag.Kho;
     var dsNcc = (Dictionary<int, string>)ViewBag.NhaCungCap;
     var dsBienThe = (Dictionary<int, string>)ViewBag.BienThe;
+    var nccCuaBienThe = (Dictionary<int, string>)ViewBag.NccCuaBienThe;
     ViewData["Title"] = laMoi ? "Tạo phiếu nhập" : $"Phiếu nhập {Model.SoPhieu}";
 }
 
@@ -59,6 +60,7 @@
                         <option value="@n.Key" selected="@(Model.MaNCC == n.Key)">@n.Value</option>
                     }
                 </select>
+                <div class="form-text" id="goiYNcc">Chọn nhà cung cấp trước: danh sách mặt hàng chỉ hiện hàng của nhà cung cấp đó.</div>
             </div>
             <div class="col-12">
                 <label class="form-label" for="DienGiai">Diễn giải (không bắt buộc)</label>
@@ -81,7 +83,7 @@
                                     <option value="0">-- Chọn mặt hàng --</option>
                                     @foreach (var b in dsBienThe)
                                     {
-                                        <option value="@b.Key" selected="@(d.MaBT == b.Key)">@b.Value</option>
+                                        <option value="@b.Key" data-ncc="@nccCuaBienThe.GetValueOrDefault(b.Key, "")" selected="@(d.MaBT == b.Key)">@b.Value</option>
                                     }
                                 </select>
                             </td>
@@ -146,6 +148,33 @@
         bang.addEventListener('click', e => {
             if (e.target.matches('[data-xoa]') && bang.rows.length > 1) { e.target.closest('tr').remove(); danhSo(); }
         });
+        // Chỉ hiện mặt hàng của nhà cung cấp đang chọn (máy chủ kiểm lại khi lưu). Đổi nhà cung cấp thì dòng đã chọn hàng
+        // không thuộc nhà cung cấp mới được xóa lựa chọn và báo cho người dùng biết.
+        const chonNcc = document.getElementById('MaNCC'), goiYNcc = document.getElementById('goiYNcc');
+        function locMatHang(baoXoa) {
+            const ncc = chonNcc.value;
+            let soXoa = 0, soCo = 0;
+            bang.querySelectorAll('select[data-ten="MaBT"]').forEach(sel => {
+                sel.querySelectorAll('option').forEach(o => {
+                    if (o.value === '0') return;
+                    const hop = ncc !== '' && o.dataset.ncc.split(' ').includes(ncc);
+                    o.hidden = o.disabled = !hop;
+                });
+                const dang = sel.selectedOptions[0];
+                if (dang && dang.value !== '0' && dang.disabled) { sel.value = '0'; soXoa++; }
+            });
+            const mau = bang.querySelector('select[data-ten="MaBT"]');
+            if (mau) soCo = Array.from(mau.options).filter(o => o.value !== '0' && !o.disabled).length;
+            goiYNcc.className = 'form-text';
+            if (ncc === '') goiYNcc.textContent = 'Chọn nhà cung cấp trước: danh sách mặt hàng chỉ hiện hàng của nhà cung cấp đó.';
+            else if (soCo === 0) { goiYNcc.textContent = 'Nhà cung cấp này chưa khai báo mặt hàng nào (Nhà cung cấp → Mặt hàng).'; goiYNcc.className = 'form-text text-danger'; }
+            else goiYNcc.textContent = 'Nhà cung cấp này có ' + soCo + ' mặt hàng.';
+            if (baoXoa && soXoa > 0) { goiYNcc.textContent += ' Đã bỏ ' + soXoa + ' dòng có mặt hàng không thuộc nhà cung cấp này, hãy chọn lại.'; goiYNcc.className = 'form-text text-danger'; }
+        }
+        chonNcc.addEventListener('change', () => locMatHang(true));
+        document.getElementById('themDong')?.addEventListener('click', () => locMatHang(false));
+        if (!chonNcc.closest('fieldset')?.disabled) locMatHang(true);   // phiếu đã khóa thì để nguyên để xem
+
         // Khóa nút Lưu sau khi bấm để bấm đúp không tạo hai phiếu.
         document.getElementById('formPhieu').addEventListener('submit', e => setTimeout(() => e.submitter && (e.submitter.disabled = true)));
         danhSo();

@@ -131,24 +131,33 @@ else
             var form = document.getElementById('formKiemTra');
             if (!form) { return; }   // phiếu đã kiểm tra chỉ xem
 
-            function bao(t) { if (thongBao) { thongBao.textContent = t; } }
+            function bao(t, loai) { QuetMa.bao(thongBao, t, loai); }
             function o(r, lop) { return r.querySelector(lop); }
             function quetLai() { document.querySelector('[data-quet-ma]').dispatchEvent(new Event('quetma:focus')); }
 
             // Quét mã lô thì điền ô mã lô; quét mã vạch thì điền ô mã vạch của dòng đầu tiên cùng biến thể còn trống.
             document.addEventListener('quetma:them', function (e) {
                 var ma = e.detail.giaTri.toLowerCase();
+                var la = 'lô';
                 var r = dong.filter(function (x) { return x.dataset.maLo.toLowerCase() === ma; })[0];
                 if (r) {
                     o(r, '.f-lo').value = r.dataset.maLo;
                 } else {
+                    la = 'mã vạch hàng';
                     var khop = dong.filter(function (x) { return x.dataset.maVach.toLowerCase() === ma; });
                     r = khop.filter(function (x) { return !o(x, '.f-vach').value; })[0] || khop[0];
                     if (r) { o(r, '.f-vach').value = r.dataset.maVach; }
                 }
-                if (!r) { bao('Mã "' + e.detail.giaTri + '" không thuộc phiếu này.'); return; }
+                if (!r) { bao('Sai mã: "' + e.detail.giaTri + '" không thuộc phiếu này. Chưa ghi gì.', 'loi'); return; }
+                r.classList.remove('table-danger');
                 r.classList.add('table-active');
-                o(r, '.f-sl').focus();
+                var du = o(r, '.f-vach').value && o(r, '.f-lo').value;
+                var ten = r.querySelector('td') ? r.querySelector('td').textContent.trim() : 'dòng hàng';
+                bao('Đúng ' + la + ' của ' + ten + '. ' + (du
+                    ? 'Đã đủ mã vạch và mã lô: nhập số thực nhận, số đạt rồi quét dòng tiếp hoặc bấm Lưu kết quả kiểm tra.'
+                    : 'Quét tiếp ' + (la === 'lô' ? 'mã vạch hàng' : 'mã lô trên tem') + ' của dòng này.'), 'tot');
+                if (du && e.detail.nguon !== 'camera') { o(r, '.f-sl').focus(); }
+                else if (du) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
             });
 
             dong.forEach(function (r) {
@@ -176,7 +185,7 @@ else
                 if (thieu.length) {
                     e.preventDefault();
                     thieu[0].classList.add('table-danger');
-                    bao('Còn dòng có hàng về nhưng chưa quét đủ mã vạch và mã lô.');
+                    bao('Còn dòng có hàng về nhưng chưa quét đủ mã vạch và mã lô (dòng tô đỏ).', 'loi');
                     return;
                 }
                 if (!confirm('Lưu kết quả kiểm tra? Sau khi lưu sẽ không sửa được nữa.')) { e.preventDefault(); return; }

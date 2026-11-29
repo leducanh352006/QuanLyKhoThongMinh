@@ -132,6 +132,13 @@ public class PhieuNhapController(INguoiDungHienTai hienTai, IAuditService audit,
     [HttpPost, ValidateAntiForgeryToken, CanQuyen(LoaiChungTu.NK, QuyenThaoTac.Sua)]
     public async Task<IActionResult> XacNhan(int id)
     {
+        // Phiếu nháp lưu trước khi có ràng buộc mặt hàng theo nhà cung cấp vẫn phải qua kiểm này rồi mới xác nhận được.
+        var nhap = await Db.PhieuNhap.AsNoTracking().Include(p => p.ChiTiet).FirstOrDefaultAsync(p => p.MaPN == id && p.TrangThai == PhieuNhap.Nhap);
+        if (nhap is not null && await KiemTraMatHangCuaNcc(nhap.MaNCC, nhap.ChiTiet.Select(d => d.MaBT)) is string loiNcc)
+        {
+            TempData["Loi"] = "Không xác nhận được: " + loiNcc;
+            return RedirectToAction(nameof(Sua), new { id });
+        }
         var n = await Db.PhieuNhap.Where(p => p.MaPN == id && p.TrangThai == PhieuNhap.Nhap && p.MaNCC != null && p.ChiTiet.Any())
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.TrangThai, PhieuNhap.DaXacNhan));
         if (n == 1)
@@ -175,7 +182,25 @@ public class PhieuNhapController(INguoiDungHienTai hienTai, IAuditService audit,
         if (!await Db.NhaCungCap.AnyAsync(n => n.MaNCC == p.MaNCC && n.TrangThai == TrangThaiNhaCungCap.HoatDong))
             return "Nhà cung cấp không tồn tại hoặc đã ngừng dùng.";
         var ma = p.ChiTiet.Select(d => d.MaBT).Distinct().ToList();
-        return await Db.BienThe.CountAsync(b => ma.Contains(b.MaBT)) == ma.Count ? null : "Có mặt hàng không tồn tại.";
+        if (await Db.BienThe.CountAsync(b => ma.Contains(b.MaBT)) != ma.Count) return "Có mặt hàng không tồn tại.";
+        return await KiemTraMatHangCuaNcc(p.MaNCC, ma);
+    }
+
+    /// <summary>
+    /// Mọi mặt hàng phải thuộc sản phẩm mà nhà cung cấp đã chọn cung cấp (bảng NhaCungCapSanPham, khai báo ở Nhà cung cấp → Mặt hàng).
+    /// Trả về lỗi nêu tên mặt hàng sai, hoặc null nếu hợp lệ.
+    /// </summary>
+    private async Task<string?> KiemTraMatHangCuaNcc(int? maNCC, IEnumerable<int> maBT)
+    {
+        if (maNCC is not int ncc) return null;   // thiếu nhà cung cấp đã báo lỗi ở chỗ khác
+        var ma = maBT.Where(m => m > 0).Distinct().ToList();
+        var sai = await Db.BienThe.Where(b => ma.Contains(b.MaBT))
+            .Where(b => !Db.NhaCungCapSanPham.Any(x => x.MaNCC == ncc && x.MaSP == b.MaSP))
+            .Join(Db.SanPham, b => b.MaSP, s => s.MaSP, (b, s) => s.TenSP + " (" + b.ThuocTinh + ")")
+            .ToListAsync();
+        if (sai.Count == 0) return null;
+        var ten = await Db.NhaCungCap.Where(n => n.MaNCC == ncc).Select(n => n.TenNCC).FirstOrDefaultAsync();
+        return $"Nhà cung cấp {ten} không cung cấp: {string.Join(", ", sai)}. Chọn đúng nhà cung cấp, hoặc khai báo ở Nhà cung cấp → Mặt hàng.";
     }
 
     /// <summary>Ghi vào CSDL. Trả về lỗi, hoặc null nếu thành công (phiếu mới thì p.MaPN được điền).</summary>
@@ -318,6 +343,9 @@ public class PhieuNhapController(INguoiDungHienTai hienTai, IAuditService audit,
         ViewBag.BienThe = await Db.BienThe.Join(Db.SanPham, b => b.MaSP, s => s.MaSP,
                 (b, s) => new { b.MaBT, Ten = s.TenSP + " (" + b.ThuocTinh + ") - " + b.MaVach })
             .OrderBy(x => x.Ten).ToDictionaryAsync(x => x.MaBT, x => x.Ten);
+        // Nhà cung cấp của từng mặt hàng (mã cách nhau bởi dấu cách) để form chỉ hiện mặt hàng của nhà cung cấp đang chọn.
+        ViewBag.NccCuaBienThe = (await Db.BienThe.Join(Db.NhaCungCapSanPham, b => b.MaSP, x => x.MaSP, (b, x) => new { b.MaBT, x.MaNCC }).ToListAsync())
+            .GroupBy(x => x.MaBT).ToDictionary(g => g.Key, g => string.Join(' ', g.Select(x => x.MaNCC)));
         return View("Form", p);
     }
 }

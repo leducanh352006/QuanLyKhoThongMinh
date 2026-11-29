@@ -10,19 +10,51 @@ namespace QuanLyKho.Web.Areas.NhapKho.Services;
 /// <summary>
 /// Quy tắc gợi ý G2 "xếp hàng nhập vào ô nào" (việc T1-3, Bảng 1.3, Bảng 1.4, Bảng 2.3 dòng 3), thuần túy, không cần CSDL nên kiểm thử trực tiếp.
 /// Ràng buộc cứng kiểm bằng code: q × t(v) ≤ V(p) - Vđ(p) và q × k(v) ≤ K(p) - Kđ(p), kể cả hàng đã xếp vào cùng ô ở các dòng trước của chính gợi ý này.
-/// Luật làm mốc: điểm S = 0,5 × gần khu tiếp nhận + 0,3 × cạnh hàng cùng loại + 0,2 × độ lấp đầy phù hợp; ô điểm cao nhất được chọn trước.
+/// Điểm S = 0,5 × vị trí hợp tốc độ bán + 0,3 × cạnh hàng cùng loại + 0,2 × độ lấp đầy phù hợp; ô điểm cao nhất được chọn trước.
+/// Vị trí hợp tốc độ bán = r × gần + (1 − r) × (1 − gần), r là tốc độ bán của mặt hàng (nhóm A: 1, B: 0,5, C: 0): hàng bán chạy
+/// được đưa về ô gần khu tiếp nhận, hàng bán chậm đưa ra ô xa để nhường chỗ gần. Hàng mới chưa có lịch sử lấy r = 1 (ưu tiên gần như cũ).
 /// </summary>
 public static class QuyTacG2
 {
     public const double TrongSoGan = 0.5, TrongSoCungHang = 0.3, TrongSoLapDay = 0.2;
 
-    /// <summary>Một ô lưu trữ dùng được: thể tích và khối lượng còn nhận thêm (đã trừ hàng đang có và hàng chờ xếp), điểm gần cửa nhận, điểm cạnh hàng cùng loại (0 đến 1) và nhãn kích thước lòng ô.</summary>
-    public sealed record OUngVien(int MaViTri, string TenViTri, decimal TheTichCon, decimal KhoiCon, double Gan, double CungHang, string? KichThuocO = null);
+    /// <summary>Số ngày lịch sử xuất kho dùng để phân nhóm bán hàng ABC.</summary>
+    public const int SoNgayLichSu = 30;
 
-    /// <summary>Phần hàng xếp vào một ô và độ lấp đầy của ô sau khi xếp (0 đến 1).</summary>
-    public sealed record PhanXep(OUngVien O, int SoLuong, double LapDay)
+    /// <summary>
+    /// Phân nhóm ABC theo số lượng xuất bán trong kỳ (chỉ mặt hàng có xuất): sắp giảm dần, cộng dồn; nhóm A là các mặt hàng chiếm
+    /// tới 80 % tổng lượng xuất, nhóm B tới 95 %, còn lại nhóm C. Mặt hàng làm vượt mốc vẫn thuộc nhóm trên.
+    /// </summary>
+    public static Dictionary<int, char> PhanNhomABC(IReadOnlyDictionary<int, int> xuatTheoBienThe)
     {
-        public double Diem => TrongSoGan * O.Gan + TrongSoCungHang * O.CungHang + TrongSoLapDay * LapDay;
+        var ds = xuatTheoBienThe.Where(x => x.Value > 0).OrderByDescending(x => x.Value).ThenBy(x => x.Key).ToList();
+        var tong = (double)ds.Sum(x => x.Value);
+        var kq = new Dictionary<int, char>();
+        var truoc = 0.0;
+        foreach (var x in ds)
+        {
+            kq[x.Key] = truoc < 0.80 ? 'A' : truoc < 0.95 ? 'B' : 'C';
+            truoc += x.Value / tong;
+        }
+        return kq;
+    }
+
+    /// <summary>Tốc độ bán r theo nhóm: A = 1, B = 0,5, C = 0; null (hàng mới, chưa có lịch sử) = 1.</summary>
+    public static double TocDo(char? nhom) => nhom switch { 'B' => 0.5, 'C' => 0.0, _ => 1.0 };
+
+    /// <summary>Vị trí hợp tốc độ bán: hàng nhanh (r = 1) cần ô gần, hàng chậm (r = 0) cần ô xa.</summary>
+    public static double ViTriHop(double gan, double tocDo) => tocDo * gan + (1 - tocDo) * (1 - gan);
+
+    /// <summary>Một ô lưu trữ dùng được: thể tích và khối lượng còn nhận thêm (đã trừ hàng đang có và hàng chờ xếp), điểm gần cửa nhận, điểm cạnh hàng cùng loại (0 đến 1) và nhãn kích thước lòng ô.</summary>
+    /// <paramref name="TronHan"/>: ô đang chứa lô khác hạn dùng của cùng mặt hàng (xếp vào sẽ trộn hạn, chỉ dùng khi hết ô khác).
+    public sealed record OUngVien(int MaViTri, string TenViTri, decimal TheTichCon, decimal KhoiCon, double Gan, double CungHang, string? KichThuocO = null,
+        bool TronHan = false);
+
+    /// <summary>Phần hàng xếp vào một ô và độ lấp đầy của ô sau khi xếp (0 đến 1); <paramref name="TocDo"/> là tốc độ bán r của mặt hàng.</summary>
+    public sealed record PhanXep(OUngVien O, int SoLuong, double LapDay, double TocDo = 1.0)
+    {
+        public double ViTri => ViTriHop(O.Gan, TocDo);
+        public double Diem => TrongSoGan * ViTri + TrongSoCungHang * O.CungHang + TrongSoLapDay * LapDay;
     }
 
     /// <summary>Số đơn vị tối đa nhận thêm được, theo cả thể tích lẫn khối lượng.</summary>
@@ -52,7 +84,7 @@ public static class QuyTacG2
     /// </summary>
     public static List<PhanXep>? PhanBo(
         int soLuong, decimal theTich1, decimal khoi1, IReadOnlyList<OUngVien> ungVien,
-        IReadOnlyDictionary<int, (decimal TheTich, decimal Khoi)> daDung, IReadOnlyCollection<int>? daCo = null)
+        IReadOnlyDictionary<int, (decimal TheTich, decimal Khoi)> daDung, IReadOnlyCollection<int>? daCo = null, double tocDo = 1.0)
     {
         daCo ??= Array.Empty<int>();
         var ketQua = new List<PhanXep>();
@@ -68,7 +100,7 @@ public static class QuyTacG2
                 var toiDa = ToiDa(theTichCon, khoiCon, theTich1, khoi1);
                 if (toiDa <= 0) continue;
                 var lay = Math.Min(conLai, toiDa);
-                var ung = new PhanXep(o, lay, LapDay(lay, theTichCon, khoiCon, theTich1, khoi1));
+                var ung = new PhanXep(o, lay, LapDay(lay, theTichCon, khoiCon, theTich1, khoi1), tocDo);
                 var hon = tot is null || Math.Round(ung.Diem, 6) > Math.Round(tot.Diem, 6)
                           || (Math.Round(ung.Diem, 6) == Math.Round(tot.Diem, 6) && o.MaViTri < tot.O.MaViTri);
                 if (hon) tot = ung;
@@ -95,6 +127,13 @@ public static class QuyTacG2
         return KhacNhau(ketQua, daCo) ? ketQua : null;
     }
 
+    /// <summary>Như <see cref="PhanBo"/>, nhưng tránh ô trộn hạn dùng; chỉ khi các ô khác không đủ chỗ mới dùng cả ô trộn hạn.</summary>
+    public static List<PhanXep>? PhanBoTranhTronHan(
+        int soLuong, decimal theTich1, decimal khoi1, IReadOnlyList<OUngVien> ungVien,
+        IReadOnlyDictionary<int, (decimal TheTich, decimal Khoi)> daDung, IReadOnlyCollection<int>? daCo = null, double tocDo = 1.0)
+        => (ungVien.Any(o => o.TronHan) ? PhanBo(soLuong, theTich1, khoi1, ungVien.Where(o => !o.TronHan).ToList(), daDung, daCo, tocDo) : null)
+           ?? PhanBo(soLuong, theTich1, khoi1, ungVien, daDung, daCo, tocDo);
+
     private static (decimal TheTichCon, decimal KhoiCon) Con(OUngVien o, IReadOnlyDictionary<int, (decimal TheTich, decimal Khoi)> daDung)
     {
         var (theTich, khoi) = daDung.GetValueOrDefault(o.MaViTri);
@@ -108,7 +147,7 @@ public static class QuyTacG2
 /// Tạo gợi ý G2 cho một phiếu nhập Đã kiểm tra: với mỗi dòng hàng đạt chưa lập lệnh xếp, đề xuất ô (hoặc nhiều ô nếu vượt sức chứa) cùng lý do có điểm S và số liệu,
 /// lưu qua <see cref="IGoiYService"/> ở trạng thái Chờ duyệt. Chỉ ô lưu trữ đang hoạt động, không khóa kiểm kê, còn chỗ theo <see cref="ICapacityService"/> mới được gợi ý.
 /// </summary>
-public sealed class GoiYG2Service(KhoDbContext db, ICapacityService sucChua, IGoiYService goiY, IAuditService audit)
+public sealed class GoiYG2Service(KhoDbContext db, ICapacityService sucChua, IGoiYService goiY, IAuditService audit, TimeProvider? gio = null)
 {
     public async Task<KetQua<int>> TaoGoiY(int maPN, int maND, CancellationToken ct = default)
     {
@@ -156,7 +195,21 @@ public sealed class GoiYG2Service(KhoDbContext db, ICapacityService sucChua, IGo
                             join l in db.LoHang.AsNoTracking() on t.MaLo equals l.MaLo
                             join b in db.BienThe.AsNoTracking() on l.MaBT equals b.MaBT
                             join s in db.SanPham.AsNoTracking() on b.MaSP equals s.MaSP
-                            select new { t.MaViTri, b.MaBT, b.MaSP, s.MaDM }).Distinct().ToListAsync(ct);
+                            select new { t.MaViTri, b.MaBT, b.MaSP, s.MaDM, l.MaLo, l.HanDung }).Distinct().ToListAsync(ct);
+
+        // Tốc độ bán: tổng số xuất bán (phiếu xuất loại Khác) của từng biến thể ở kho này trong 30 ngày gần nhất, theo sổ biến động.
+        var tu = (gio ?? TimeProvider.System).GetUtcNow().UtcDateTime.AddDays(-QuyTacG2.SoNgayLichSu);
+        var xuat = await (from bd in db.BienDongTon.AsNoTracking()
+                          where bd.LoaiBienDong == LoaiBienDongGiaTri.XuatKho && bd.LoaiCT == "XK" && bd.ThoiGianUtc >= tu
+                          join v in db.ViTri.AsNoTracking() on bd.MaViTri equals v.MaViTri
+                          where v.MaKho == p.MaKho
+                          join px in db.PhieuXuat.AsNoTracking() on bd.MaCT equals px.MaPX
+                          where px.LoaiPhieu == QuanLyKho.Web.Areas.XuatKho.Models.PhieuXuat.Khac
+                          join l in db.LoHang.AsNoTracking() on bd.MaLo equals l.MaLo
+                          group bd by l.MaBT into g
+                          select new { MaBT = g.Key, SoLuong = -g.Sum(x => x.SoLuong) }).ToDictionaryAsync(x => x.MaBT, x => x.SoLuong, ct);
+        var nhom = QuyTacG2.PhanNhomABC(xuat);
+        var lo = await db.LoHang.AsNoTracking().Where(l => dong.Select(d => d.MaLo).Contains(l.MaLo)).ToDictionaryAsync(l => l.MaLo, l => l.HanDung, ct);
         var maBT = dong.Select(d => d.MaBT).Distinct().ToList();
         var bienThe = await (from b in db.BienThe.AsNoTracking()
                              where maBT.Contains(b.MaBT)
@@ -175,6 +228,19 @@ public sealed class GoiYG2Service(KhoDbContext db, ICapacityService sucChua, IGo
             var ten = (bt.TenSP + " " + bt.ThuocTinh).Trim();
 
             var ktHang = $"{Canh(bt.Dai)}×{Canh(bt.Rong)}×{Canh(bt.Cao)} cm";
+            var hanMoi = d.MaLo is int ml ? lo.GetValueOrDefault(ml) : null;
+            // Nhóm bán: có xuất trong 30 ngày thì theo ABC; không xuất nhưng đang có tồn ở ô lưu trữ là hàng chậm (C); chưa từng có là hàng mới.
+            char? nhomBan = nhom.TryGetValue(d.MaBT, out var nb) ? nb : trongO.Any(x => x.MaBT == d.MaBT) ? 'C' : null;
+            var tocDo = QuyTacG2.TocDo(nhomBan);
+            // Viết bằng lời thường cho thủ kho đọc: không dùng ký hiệu nhóm A/B/C hay tên thuật toán.
+            var soXuat = $"{QuyTacG2.SoNgayLichSu} ngày qua xuất {xuat.GetValueOrDefault(d.MaBT)}";
+            var moTaNhom = nhomBan switch
+            {
+                null => "hàng mới, chưa bán lần nào nên ưu tiên ô gần lối đi",
+                'A' => $"hàng bán chạy ({soXuat}) nên ưu tiên ô gần lối đi để lấy nhanh",
+                'C' => $"hàng bán chậm ({soXuat}) nên để ô xa, nhường ô gần cho hàng bán chạy",
+                _ => $"hàng bán vừa ({soXuat}) nên ô gần hay xa đều được",
+            };
             var ungVien = new List<QuyTacG2.OUngVien>();
             foreach (var o in oXep)
             {
@@ -189,15 +255,18 @@ public sealed class GoiYG2Service(KhoDbContext db, ICapacityService sucChua, IGo
                     .Select(x => x.MaBT == d.MaBT ? 1.0 : x.MaSP == bt.MaSP ? 0.7 : x.MaDM == bt.MaDM ? 0.4 : 0.0)
                     .DefaultIfEmpty(0.0).Max();
                 var ktO = o.Dai is not null ? $"{Canh(o.Dai.Value)}×{Canh(o.Rong ?? 0)}×{Canh(o.Cao ?? 0)} cm" : null;
-                ungVien.Add(new QuyTacG2.OUngVien(o.MaViTri, o.TenViTri, sc.TheTichConLaiCm3, sc.KhoiLuongConLaiKg, Gan(o), cungHang, ktO));
+                var tronHan = trongO.Any(x => x.MaViTri == o.MaViTri && x.MaBT == d.MaBT && x.MaLo != d.MaLo && x.HanDung != hanMoi);
+                ungVien.Add(new QuyTacG2.OUngVien(o.MaViTri, o.TenViTri, sc.TheTichConLaiCm3, sc.KhoiLuongConLaiKg, Gan(o), cungHang, ktO, tronHan));
             }
 
-            var phan = QuyTacG2.PhanBo(canXep, theTich1, bt.KhoiLuong, ungVien, daDung, lenhCu.Where(s => s.MaCTN == d.MaCTN).Select(s => s.SoLuong).ToList());
-            if (phan is null) { khongXep.Add($"{ten} (cần xếp {canXep}): các ô lưu trữ không vừa kích thước 3D hoặc không đủ chỗ"); continue; }
+            var phan = QuyTacG2.PhanBoTranhTronHan(canXep, theTich1, bt.KhoiLuong, ungVien, daDung,
+                lenhCu.Where(s => s.MaCTN == d.MaCTN).Select(s => s.SoLuong).ToList(), tocDo);
+            if (phan is null) { khongXep.Add($"{ten} (cần xếp {canXep}): không ô lưu trữ nào vừa kích thước hàng hoặc còn đủ chỗ"); continue; }
             foreach (var x in phan)
             {
                 var (theTichDung, khoiDung) = daDung.GetValueOrDefault(x.O.MaViTri);
-                var lyDo = TaoLyDoGoiY(x, ten, ktHang, x.O.TheTichCon - theTichDung, x.O.KhoiCon - khoiDung);
+                var soTranh = x.O.TronHan ? 0 : ungVien.Count(o => o.TronHan);
+                var lyDo = TaoLyDoGoiY(x, ten, ktHang, x.O.TheTichCon - theTichDung, x.O.KhoiCon - khoiDung, moTaNhom, soTranh);
                 daDung[x.O.MaViTri] = (theTichDung + x.SoLuong * theTich1, khoiDung + x.SoLuong * bt.KhoiLuong);
                 chiTiet.Add(new ChiTietGoiYDto(d.MaBT, x.SoLuong, lyDo, d.MaLo, x.O.MaViTri));
             }
@@ -212,6 +281,8 @@ public sealed class GoiYG2Service(KhoDbContext db, ICapacityService sucChua, IGo
         return KetQua<int>.Ok(kq.GiaTri, $"Đã tạo gợi ý xếp hàng cho phiếu {p.SoPhieu}: {chiTiet.Count} dòng đề xuất, chờ duyệt.{luu}");
     }
 
+    private static string Hoa(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s[1..];
+
     private static string So(double v) => v.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',');
 
     private static string Canh(decimal v) => v.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',');
@@ -221,16 +292,32 @@ public sealed class GoiYG2Service(KhoDbContext db, ICapacityService sucChua, IGo
         string ten,
         string? kichThuocBT = null,
         decimal? theTichConThuc = null,
-        decimal? khoiConThuc = null)
+        decimal? khoiConThuc = null,
+        string? moTaNhom = null,
+        int soOTranhTronHan = 0)
     {
         var theTich = theTichConThuc ?? x.O.TheTichCon;
         var khoi = khoiConThuc ?? x.O.KhoiCon;
-        var moTaKt = kichThuocBT is not null && x.O.KichThuocO is not null
-            ? $" Kích thước hàng ({kichThuocBT}) vừa lòng ô ({x.O.KichThuocO})."
+        // Lý do viết cho người dùng bình thường đọc hiểu: nói thẳng "xếp gì vào đâu, vì sao", số liệu kèm đơn vị,
+        // điểm chấm quy về thang 100. Cách tính điểm (trọng số 0,5 / 0,3 / 0,2) giữ nguyên, chỉ đổi cách diễn đạt.
+        var viTri = x.O.Gan >= 0.67 ? "ô này ở gần lối đi" : x.O.Gan <= 0.33 ? "ô này ở xa lối đi" : "ô này ở khoảng giữa";
+        var vi = moTaNhom is null ? $" {Hoa(viTri)}." : $" {Hoa(moTaNhom)}; {viTri}.";
+        var cung = x.O.CungHang >= 1.0 ? " Ô đã có sẵn đúng mặt hàng này, để chung cho dễ tìm."
+            : x.O.CungHang >= 0.7 ? " Ô đang có cùng sản phẩm (khác màu hoặc cỡ), để gần nhau cho dễ tìm."
+            : x.O.CungHang >= 0.4 ? " Ô đang có hàng cùng nhóm hàng."
             : "";
-        return $"Điểm S = {So(x.Diem)} (Heuristic đa tiêu chí): gần khu tiếp nhận ({So(x.O.Gan)}), cạnh hàng cùng loại ({So(x.O.CungHang)}), độ lấp đầy phù hợp ({So(x.LapDay)})." +
-               moTaKt +
-               $" Xếp {x.SoLuong} {ten} vào ô {x.O.TenViTri}; trước khi xếp ô còn {Math.Round(theTich)} cm³ và {Math.Round(khoi, 2)} kg, không vượt thể tích và khối lượng.";
+        var lap = (int)Math.Round(x.LapDay * 100);
+        var day = lap >= 50 ? $" Số hàng này dùng khoảng {lap}% chỗ trống còn lại của ô, đỡ phí chỗ." : "";
+        var moTaKt = kichThuocBT is not null && x.O.KichThuocO is not null
+            ? $" Hàng {kichThuocBT} lọt vừa ô {x.O.KichThuocO}."
+            : "";
+        var tron = x.O.TronHan ? " Lưu ý: ô đang có lô khác hạn dùng của cùng mặt hàng; các ô khác không đủ chỗ nên phải xếp chung, khi lấy nhớ quét đúng lô."
+            : soOTranhTronHan > 0 ? $" Đã bỏ qua {soOTranhTronHan} ô đang chứa lô khác hạn dùng để không lẫn hạn." : "";
+        var lyDo = $"Xếp {x.SoLuong} {ten} vào {x.O.TenViTri}." + vi + cung + day + tron + moTaKt +
+                   $" Trước khi xếp ô còn {Math.Round(theTich)} cm³ và {Math.Round(khoi, 2)} kg." +
+                   $" Mức phù hợp {Math.Round(x.Diem * 100)}/100 (càng cao càng nên chọn).";
+        // Khung gợi ý giới hạn lý do 500 ký tự (cột ChiTietGoiY.LyDo); tên hàng, tên ô quá dài thì cắt bớt phần cuối.
+        return lyDo.Length <= 500 ? lyDo : lyDo[..497] + "...";
     }
 }
 

@@ -1,9 +1,12 @@
 @model IReadOnlyList<QuanLyKho.Web.Areas.HangHoa.Services.NhaCungCapDong>
+@{
+    var soMatHang = (Dictionary<int, int>)ViewBag.SoMatHang;
+}
 
 <header class="trang-dau d-flex flex-wrap justify-content-between align-items-end gap-2">
     <div>
         <h1>Nhà cung cấp</h1>
-        <p class="mota">Danh sách nhà cung cấp. Nhà cung cấp ngừng dùng sẽ không chọn được ở phiếu nhập.</p>
+        <p class="mota">Danh sách nhà cung cấp. Nhà cung cấp ngừng dùng sẽ không chọn được ở phiếu nhập. Phiếu nhập chỉ cho chọn mặt hàng mà nhà cung cấp đó cung cấp (nút Mặt hàng).</p>
     </div>
     <a class="btn btn-primary" asp-action="Them">Thêm nhà cung cấp</a>
 </header>
@@ -25,13 +28,14 @@
                 <th scope="col">Số điện thoại</th>
                 <th scope="col">Địa chỉ</th>
                 <th scope="col">Trạng thái</th>
+                <th scope="col" class="text-end">Sản phẩm cung cấp</th>
                 <th scope="col"><span class="visually-hidden">Thao tác</span></th>
             </tr>
         </thead>
         <tbody>
             @if (Model.Count == 0)
             {
-                <tr><td colspan="5" class="text-center text-muted">Chưa có nhà cung cấp nào.</td></tr>
+                <tr><td colspan="6" class="text-center text-muted">Chưa có nhà cung cấp nào.</td></tr>
             }
             @foreach (var n in Model)
             {
@@ -49,7 +53,9 @@
                             <span class="nhan nhan-loi">Ngừng dùng</span>
                         }
                     </td>
+                    <td class="text-end so-bang">@(soMatHang.GetValueOrDefault(n.MaNCC) is var sl && sl > 0 ? sl.ToString() : "Chưa khai báo")</td>
                     <td class="text-nowrap text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="MatHang" asp-route-id="@n.MaNCC">Mặt hàng</a>
                         <a class="btn btn-sm btn-outline-secondary" asp-action="Sua" asp-route-id="@n.MaNCC">Sửa</a>
                         @if (n.DangHoatDong)
                         {

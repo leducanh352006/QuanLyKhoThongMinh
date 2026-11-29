@@ -10,8 +10,10 @@
     var oTrongKho = (List<ViTri>)ViewBag.O;
     var goiY = (ILookup<(int MaBT, int? MaLo), ChiTietGoiYDto>)ViewBag.GoiY;   // gợi ý G2 đang chờ duyệt theo (biến thể, lô); một dòng chia nhiều ô có nhiều phần
     var tenO = oTrongKho.ToDictionary(v => v.MaViTri, v => v.TenViTri);
+    var maVachO = oTrongKho.ToDictionary(v => v.MaViTri, v => v.MaVachO);
     var oXep = oTrongKho.Where(v => v.LoaiViTri == LoaiViTriGiaTri.LuuTru && v.DangHoatDong && !v.DangKhoa).ToList();
     var hoanTat = Model.TrangThai == PhieuNhap.HoanTat;
+    var coLenhCho = Model.ChiTiet.Any(d => lenh[d.MaCTN].Any(s => s.TrangThai == SapXep.ChoXacNhan));
     ViewData["Title"] = $"Sắp xếp vào ô {Model.SoPhieu}";
 }
 
@@ -38,10 +40,19 @@
 {
     <form method="post" asp-action="TaoGoiY" asp-route-id="@Model.MaPN" class="mb-3">
         <button type="submit" class="btn btn-outline-primary">Gợi ý ô để xếp hàng</button>
-        <span class="text-body-secondary">AI chỉ đề xuất, thủ kho duyệt rồi mới có lệnh xếp; vẫn lập lệnh tay được.</span>
+        <span class="text-body-secondary">Hệ thống chỉ đề xuất, thủ kho duyệt rồi mới có lệnh xếp; vẫn lập lệnh tay được.</span>
     </form>
 }
 @await Component.InvokeAsync("DuyetGoiY", new { loai = LoaiGoiY.G2, maPN = Model.MaPN })
+
+@* Một khung quét chung cho mọi lệnh chờ xác nhận: quét mã ô để chọn lệnh, rồi quét mã lô thì hệ thống tự gửi xác nhận.
+   Dùng được máy quét (gõ mã + Enter) và camera điện thoại. Ô nhập tay trên từng lệnh vẫn giữ để dự phòng. *@
+@if (coLenhCho)
+{
+    <div class="khung-the mb-3">
+        <partial name="_QuetMa" model="@(new QuanLyKho.Web.Models.QuetMaOptions("oQuet", "Quét mã ô rồi mã lô", "Quét theo thứ tự: ô, lô", "o-lo"))" />
+    </div>
+}
 
 @foreach (var d in Model.ChiTiet.OrderBy(x => x.MaCTN))
 {
@@ -81,7 +92,10 @@
                     <tbody>
                         @foreach (var s in cacLenh)
                         {
-                            <tr>
+                            <tr class="@(s.TrangThai == SapXep.ChoXacNhan ? "lenh-cho" : null)" data-ma-sx="@s.MaSX"
+                                data-ma-o="@(s.TrangThai == SapXep.ChoXacNhan ? maVachO.GetValueOrDefault(s.MaViTri) : null)"
+                                data-ma-lo="@(s.TrangThai == SapXep.ChoXacNhan ? maLo : null)"
+                                data-ten="@ten · @tenO.GetValueOrDefault(s.MaViTri, "Ô " + s.MaViTri) · @s.SoLuong">
                                 <td>@tenO.GetValueOrDefault(s.MaViTri, "Ô " + s.MaViTri)</td>
                                 <td class="text-end so-bang">@s.SoLuong</td>
                                 <td><span class="nhan @(s.TrangThai == SapXep.DaXacNhan ? "nhan-tot" : "nhan-chu-y")">@s.TrangThai</span></td>
@@ -162,13 +176,53 @@
 
 @section Scripts {
     <script>
-        // Máy quét gõ mã rồi nhấn Enter: ở ô mã ô thì nhảy sang ô mã lô, ở ô mã lô thì gửi form.
+        // Nhập tay trên từng lệnh: gõ mã ô rồi Enter thì nhảy sang ô mã lô, ở ô mã lô thì gửi form.
         document.querySelectorAll('input[name="maO"]').forEach(function (o) {
             o.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') { e.preventDefault(); o.form.querySelector('input[name="maLo"]').focus(); }
             });
         });
-        var dau = document.querySelector('input[name="maO"]');
-        if (dau) { dau.focus(); }
+
+        // Khung quét chung (máy quét hoặc camera): mã ô chọn lệnh chờ xác nhận đầu tiên của ô đó, mã lô đúng thì tự gửi xác nhận.
+        // Máy chủ vẫn kiểm lại ô và lô (SapXepService.XacNhan), ở đây chỉ chặn sớm để báo ngay cho người quét.
+        (function () {
+            var lenh = Array.prototype.slice.call(document.querySelectorAll('tr.lenh-cho'));
+            if (!lenh.length) { return; }
+            var dangChon = null, daGui = false;
+            function bao(t, loai) { QuetMa.bao(null, t, loai); }
+            function giong(a, b) { return (a || '').toLowerCase() === (b || '').toLowerCase(); }
+            function chon(tr) {
+                lenh.forEach(function (x) { x.classList.toggle('table-warning', x === tr); });
+                dangChon = tr;
+            }
+
+            document.addEventListener('quetma:them', function (e) {
+                if (daGui) { bao('Đang gửi xác nhận, chờ trang tải lại.', 'tin'); return; }
+                var ma = e.detail.giaTri;
+                var theoO = lenh.filter(function (tr) { return giong(tr.dataset.maO, ma); });
+                if (theoO.length) {
+                    chon(theoO[0]);
+                    if (e.detail.nguon === 'camera') { dangChon.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                    bao('Đúng ô ' + ma + ': ' + dangChon.dataset.ten + '. Quét tiếp mã lô ' + dangChon.dataset.maLo + '.', 'tot');
+                    return;
+                }
+                if (!dangChon) {
+                    var laLo = lenh.some(function (tr) { return giong(tr.dataset.maLo, ma); });
+                    bao(laLo ? 'Đây là mã lô. Quét mã ô của lệnh trước. Chưa ghi gì.'
+                        : 'Mã "' + ma + '" không khớp ô của lệnh nào đang chờ. Quét đúng mã ô ghi trên lệnh. Chưa ghi gì.', 'loi');
+                    return;
+                }
+                if (!giong(dangChon.dataset.maLo, ma)) {
+                    bao('Sai mã: "' + ma + '". Cần quét lô ' + dangChon.dataset.maLo + ' cho lệnh ' + dangChon.dataset.ten + '. Chưa ghi gì.', 'loi');
+                    return;
+                }
+                var form = dangChon.querySelector('form[action*="XacNhan"]');
+                form.querySelector('input[name="maO"]').value = dangChon.dataset.maO;
+                form.querySelector('input[name="maLo"]').value = ma;
+                daGui = true;
+                bao('Đúng ô và lô. Đang xác nhận lệnh ' + dangChon.dataset.ten + '…', 'tot');
+                form.requestSubmit ? form.requestSubmit() : form.submit();
+            });
+        })();
     </script>
 }

@@ -1821,3 +1821,38 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129150950_NhaCungCapSanPham'
+)
+BEGIN
+    CREATE TABLE [NhaCungCapSanPham] (
+        [MaNCC] int NOT NULL,
+        [MaSP] int NOT NULL,
+        CONSTRAINT [PK_NhaCungCapSanPham] PRIMARY KEY ([MaNCC], [MaSP]),
+        CONSTRAINT [FK_NhaCungCapSanPham_NhaCungCap_MaNCC] FOREIGN KEY ([MaNCC]) REFERENCES [NhaCungCap] ([MaNCC]) ON DELETE CASCADE,
+        CONSTRAINT [FK_NhaCungCapSanPham_SanPham_MaSP] FOREIGN KEY ([MaSP]) REFERENCES [SanPham] ([MaSP]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129150950_NhaCungCapSanPham'
+)
+BEGIN
+    CREATE INDEX [IX_NhaCungCapSanPham_MaSP] ON [NhaCungCapSanPham] ([MaSP]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129150950_NhaCungCapSanPham'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129150950_NhaCungCapSanPham', N'10.0.0');
+END;
+
+COMMIT;
+GO
+

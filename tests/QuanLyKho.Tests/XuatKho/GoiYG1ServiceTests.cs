@@ -141,6 +141,47 @@ public class GoiYG1ServiceTests
     });
 
     [CanSqlServerFact]
+    public async Task PhanBo_HanConToiThieu_BoLoConHanNganHon() => await DungAsync(async e =>
+    {
+        var maBT = await TaoBienTheAsync(e.Db);
+        var o = OLuuTru(e.MaDay, "O-HanCon");
+        e.Db.ViTri.Add(o);
+        await e.Db.SaveChangesAsync();
+        var maLoGan = await LoHangAsync(e.Db, maBT, e.HomNay.AddDays(30));    // còn 30 ngày: bị loại khi yêu cầu 90 ngày
+        var maLoXa = await LoHangAsync(e.Db, maBT, e.HomNay.AddDays(200));
+        await TonAsync(e.Db, maLoGan, o.MaViTri, 10);
+        await TonAsync(e.Db, maLoXa, o.MaViTri, 10);
+
+        var (phan, loi) = await e.Service.PhanBo(Phieu(maBT, 5), hanConToiThieu: 90);
+        Assert.Null(loi);
+        Assert.Equal(maLoXa, Assert.Single(phan).MaLo);
+
+        var (_, loiThieu) = await e.Service.PhanBo(Phieu(maBT, 15), hanConToiThieu: 90);
+        Assert.Contains("ít nhất 90 ngày", loiThieu);
+    });
+
+    [CanSqlServerFact]
+    public async Task PhanBo_KhongHanDung_LayTheoNgayNhapTrongSo_KhongTheoMaLo() => await DungAsync(async e =>
+    {
+        var maBT = await TaoBienTheAsync(e.Db);
+        var o = OLuuTru(e.MaDay, "O-NgayNhap");
+        e.Db.ViTri.Add(o);
+        await e.Db.SaveChangesAsync();
+        var maLoTruoc = await LoHangAsync(e.Db, maBT, null);   // mã nhỏ hơn nhưng nhập sau
+        var maLoSau = await LoHangAsync(e.Db, maBT, null);     // mã lớn hơn nhưng nhập trước
+        await TonAsync(e.Db, maLoTruoc, o.MaViTri, 10);
+        await TonAsync(e.Db, maLoSau, o.MaViTri, 10);
+        e.Db.BienDongTon.AddRange(
+            new BienDongTon { MaLo = maLoTruoc, MaViTri = o.MaViTri, SoLuong = 10, LoaiBienDong = LoaiBienDongGiaTri.NhanHang, LoaiCT = "NK", MaCT = 1, MaND = 3, ThoiGianUtc = DateTime.UtcNow.AddDays(-2) },
+            new BienDongTon { MaLo = maLoSau, MaViTri = o.MaViTri, SoLuong = 10, LoaiBienDong = LoaiBienDongGiaTri.NhanHang, LoaiCT = "NK", MaCT = 1, MaND = 3, ThoiGianUtc = DateTime.UtcNow.AddDays(-9) });
+        await e.Db.SaveChangesAsync();
+
+        var (phan, loi) = await e.Service.PhanBo(Phieu(maBT, 4));
+        Assert.Null(loi);
+        Assert.Equal(maLoSau, Assert.Single(phan).MaLo);
+    });
+
+    [CanSqlServerFact]
     public async Task PhanBo_UuTienHetHanSomTruocKhongHanXepSauCungTheoMaLo_TongDungVaKhongVuotTungLo() => await DungAsync(async e =>
     {
         var maBT = await TaoBienTheAsync(e.Db);
@@ -190,7 +231,7 @@ public class GoiYG1ServiceTests
         Assert.Equal(maLoMuon, chiTiet[0].MaLo);
         Assert.Equal(maLoSom, chiTiet[1].MaLo);
         Assert.Contains("Thứ tự lấy 1", chiTiet[0].LyDo);
-        Assert.Contains("FEFO", chiTiet[0].LyDo);
+        Assert.Contains("hết hạn sớm nhất", chiTiet[0].LyDo);
         Assert.Contains("Thứ tự lấy 2", chiTiet[1].LyDo);
     });
 
@@ -208,7 +249,7 @@ public class GoiYG1ServiceTests
 
         Assert.Null(loi);
         var dong = Assert.Single(chiTiet);
-        Assert.DoesNotContain("FEFO", dong.LyDo);
+        Assert.DoesNotContain("hết hạn sớm nhất", dong.LyDo);
         Assert.Contains("không có hạn dùng", dong.LyDo);
     });
 }

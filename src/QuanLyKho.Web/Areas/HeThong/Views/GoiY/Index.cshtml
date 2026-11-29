@@ -5,15 +5,16 @@
 @{ await TenHienThi.Nap(); }
 
 <header class="trang-dau">
-    <h1>Gợi ý AI</h1>
+    <h1>Gợi ý lấy hàng, xếp hàng</h1>
     <p class="mota">
         Hệ thống chỉ đề xuất. Gợi ý có hiệu lực khi người có quyền duyệt (hoặc sửa rồi duyệt); từ chối thì không có gì thay đổi.
         Duyệt xong, hệ thống tự lập lệnh lấy hàng hoặc lệnh xếp hàng. Nếu gợi ý bị lỗi, bạn vẫn làm tay như bình thường.
         @if (Model.LoaiDuocXuLy.Count > 0)
         {
-            <br /><text>Bạn được duyệt: @string.Join("; ", Model.LoaiDuocXuLy.Select(l => "gợi ý " + QuyTacGoiY.Ten(l).ToLowerInvariant())).</text>
+            <br /><text>Bạn được duyệt: @string.Join("; ", Model.LoaiDuocXuLy.Select(l => QuyTacGoiY.Ten(l).ToLowerInvariant())).</text>
         }
     </p>
+    <a class="btn btn-outline-primary btn-sm" asp-action="HieuQua">Xem hiệu quả gợi ý</a>
 </header>
 
 @if (TempData["GoiYThongBao"] is string tb) { <div class="alert alert-success" role="status">@tb</div> }

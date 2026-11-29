@@ -70,7 +70,7 @@ public class MenuVaAreaTests
         Assert.Equal(NamArea.OrderBy(x => x).ToArray(), AreaThay(TaoMenu(), VaiTroTen.ThuKho));
 
         var mucHeThong = TaoMenu().LayMenu(VaiTroTen.ThuKho).Single(g => g.Ten == "Hệ thống").Muc;
-        Assert.Equal(new[] { "Vị trí", "Gợi ý AI" }, mucHeThong.Select(m => m.Ten).ToArray());
+        Assert.Equal(new[] { "Vị trí", "Gợi ý lấy hàng, xếp hàng" }, mucHeThong.Select(m => m.Ten).ToArray());
     }
 
     [Fact]

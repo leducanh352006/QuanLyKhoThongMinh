@@ -98,7 +98,9 @@ body { background: var(--k-nen); color: var(--k-chu); line-height: 1.5; }
 
 /* ---- Khung chính: Menu Slate trái & Vùng làm việc sáng phải ---- */
 .khung { display: block; }
-.khung.khung-mot-cot { display: block; } /* chưa đăng nhập: không có cột menu */
+/* Chưa đăng nhập: không có cột menu. Không bỏ được: ở màn hình >= 992px, .khung trong @media bên dưới thành lưới 2 cột;
+   quy tắc này có độ ưu tiên cao hơn nên giữ trang đăng nhập 1 cột, không chừa cột menu trống. */
+.khung.khung-mot-cot { display: block; }
 .thanh-menu {
     --bs-offcanvas-bg: var(--k-ink);
     --bs-offcanvas-color: #f8fafc;

@@ -93,24 +93,28 @@ else
     <script>
         (function () {
             var the = Array.prototype.slice.call(document.querySelectorAll('.dong-nhan'));
-            var oThongBao = document.querySelector('[data-quet-ma-thongbao]');
-            function bao(t) { setTimeout(function () { if (oThongBao) { oThongBao.textContent = t; } }, 0); }
+            function bao(t, loai) { QuetMa.bao(null, t, loai); }
 
             // Chỉ dòng trên cùng nhận mã quét, đúng thứ tự: ô rồi lô.
             document.addEventListener('quetma:them', function (e) {
                 var d = the[0];
-                if (!d) { return; }
+                if (!d) { bao('Phiếu này không còn dòng nào chờ nhận.', 'tin'); return; }
                 var buoc = !d.querySelector('.f-o').value ? 'o' : !d.querySelector('.f-lo').value ? 'lo' : null;
-                if (!buoc) { bao('Dòng này đã quét đủ; nhập số thực nhận rồi bấm Xác nhận nhận.'); return; }
-                var can = (buoc === 'o' ? d.dataset.maO : d.dataset.maLo).toLowerCase();
-                if (e.detail.giaTri.toLowerCase() !== can) { bao('Mã "' + e.detail.giaTri + '" không khớp. Hãy quét đúng ' + (buoc === 'o' ? 'ô nhận' : 'lô') + ' của dòng trên cùng.'); return; }
+                if (!buoc) { bao('Dòng trên cùng đã quét đủ: nhập số thực nhận rồi bấm Xác nhận nhận.', 'tin'); return; }
+                var can = buoc === 'o' ? d.dataset.maO : d.dataset.maLo;
+                if (e.detail.giaTri.toLowerCase() !== can.toLowerCase()) {
+                    bao('Sai mã: "' + e.detail.giaTri + '". Cần quét ' + (buoc === 'o' ? 'ô nhận' : 'lô') + ' ' + can + ' của dòng trên cùng. Chưa ghi gì.', 'loi');
+                    return;
+                }
                 d.querySelector('.f-' + buoc).value = e.detail.giaTri;
                 var nhan = d.querySelector('[data-slot="' + buoc + '"]');
                 nhan.textContent = buoc === 'o' ? 'Đã quét ô' : 'Đã quét lô'; nhan.className = 'nhan nhan-tot';
                 if (d.querySelector('.f-o').value && d.querySelector('.f-lo').value) {
-                    var form = d.querySelector('.form-nhan'); form.hidden = false; form.querySelector('.f-sl').focus();
-                    bao('Đúng ô và lô. Đếm hàng, nhập số thực nhận rồi bấm Xác nhận nhận.');
-                } else { bao('Đúng ô. Quét tiếp mã lô.'); }
+                    var form = d.querySelector('.form-nhan'); form.hidden = false;
+                    if (e.detail.nguon === 'camera') { form.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                    else { form.querySelector('.f-sl').focus(); }
+                    bao('Đúng ô và lô. Đếm hàng, nhập số thực nhận rồi bấm Xác nhận nhận.', 'tot');
+                } else { bao('Đúng ô. Quét tiếp mã lô ' + d.dataset.maLo + '.', 'tot'); }
             });
 
             the.forEach(function (d) {

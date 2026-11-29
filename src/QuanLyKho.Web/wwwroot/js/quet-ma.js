@@ -6,18 +6,66 @@
  * - Mỗi lần Enter phát sự kiện "quetma:them" (nổi bọt lên document), xóa ô và trả focus để quét tiếp:
  *       document.addEventListener("quetma:them", function (e) { e.detail.giaTri; e.detail.loaiMa; e.detail.nguon; });
  *   nguon là "ban-phim" hoặc "camera".
+ * - Trang báo kết quả cho người dùng bằng QuetMa.bao(phanTu, noiDung, loai), loai là "tot", "loi" hoặc "tin".
+ *   Thông báo hiện thành khung có màu; "loi" rung và kêu trầm, "tot" rung nhẹ và kêu cao (kêu chỉ khi quét bằng camera).
+ *   Trước khi phát sự kiện, thành phần tự ghi "Đã nhận mã ..." để trang nào không báo gì thì người dùng vẫn thấy phản hồi;
+ *   trang báo sau đó sẽ thay thông báo này.
  * - Nếu trình duyệt có BarcodeDetector và trang chạy trên HTTPS (hoặc localhost), nút "Quét bằng camera" hiện ra.
+ *   Một mã nằm yên trong khung hình chỉ được tính một lần; phải đưa mã ra khỏi khung khoảng 1,5 giây thì mới tính lại.
  */
 (function (global) {
     "use strict";
 
-    var KHOANG_CHONG_TRUNG_MS = 1500;   // cùng một mã trong khoảng này chỉ tính một lần khi quét bằng camera
+    var KHOANG_CHONG_TRUNG_MS = 1500;   // mã đã quét phải vắng khỏi khung hình chừng này mới được tính lại
     var CHU_KY_QUET_MS = 250;
+    var DINH_DANG_UU_TIEN = ["code_128", "ean_13", "ean_8", "code_39", "upc_a", "upc_e", "itf", "qr_code"];
+    var amThanh = null;
 
     function coHoTroCamera() {
         return typeof global.BarcodeDetector === "function" &&
             global.isSecureContext === true &&
             !!(global.navigator && global.navigator.mediaDevices && global.navigator.mediaDevices.getUserMedia);
+    }
+
+    function keu(tanSo) {
+        try {
+            var Ctx = global.AudioContext || global.webkitAudioContext;
+            if (!Ctx) { return; }
+            amThanh = amThanh || new Ctx();
+            var dao = amThanh.createOscillator(), am = amThanh.createGain();
+            dao.frequency.value = tanSo;
+            am.gain.value = 0.08;
+            dao.connect(am); am.connect(amThanh.destination);
+            dao.start(); dao.stop(amThanh.currentTime + 0.12);
+        } catch (e) { /* không có âm thanh thì thôi */ }
+    }
+
+    function rung(mau) {
+        try { if (global.navigator && global.navigator.vibrate) { global.navigator.vibrate(mau); } } catch (e) { /* bỏ qua */ }
+    }
+
+    // Tìm khung thông báo từ chính nó, từ gốc thành phần, hoặc khung đầu tiên trong trang.
+    function timKhung(phanTu) {
+        if (phanTu && phanTu.hasAttribute && phanTu.hasAttribute("data-quet-ma-thongbao")) { return phanTu; }
+        if (phanTu && phanTu.querySelector) {
+            var k = phanTu.querySelector("[data-quet-ma-thongbao]");
+            if (k) { return k; }
+        }
+        return global.document.querySelector("[data-quet-ma-thongbao]");
+    }
+
+    function bao(phanTu, noiDung, loai) {
+        var khung = timKhung(phanTu);
+        if (!khung) { return; }
+        loai = loai === "tot" || loai === "loi" ? loai : "tin";
+        khung.textContent = noiDung || "";
+        khung.className = "quet-ma-tb quet-ma-tb--" + loai;
+        void khung.offsetWidth;                    // chạy lại hiệu ứng nháy cả khi nội dung trùng lần trước
+        khung.classList.add("quet-ma-tb--moi");
+        var goc = khung.closest ? khung.closest("[data-quet-ma]") : null;
+        var tuCamera = !!(goc && goc.__nguonCuoi === "camera");
+        if (loai === "loi") { rung([90, 60, 90]); if (tuCamera) { keu(220); } }
+        else if (loai === "tot") { rung(40); if (tuCamera) { keu(880); } }
     }
 
     function khoiTao(goc) {
@@ -27,18 +75,18 @@
         var o = goc.querySelector("[data-quet-ma-input]");
         var nutCamera = goc.querySelector("[data-quet-ma-camera]");
         var video = goc.querySelector("[data-quet-ma-video]");
-        var thongBao = goc.querySelector("[data-quet-ma-thongbao]");
         var loaiMa = goc.getAttribute("data-loai-ma") || "bienthe";
         if (!o) { return; }
 
         function them(giaTri, nguon) {
             giaTri = (giaTri || "").trim();
             if (!giaTri) { return false; }
+            goc.__nguonCuoi = nguon;
+            bao(goc, "Đã nhận mã " + giaTri + ".", "tin");   // trang báo kết quả cụ thể sẽ thay dòng này
             goc.dispatchEvent(new CustomEvent("quetma:them", {
                 bubbles: true,
                 detail: { giaTri: giaTri, loaiMa: loaiMa, nguon: nguon, goc: goc }
             }));
-            if (thongBao) { thongBao.textContent = "Đã thêm: " + giaTri; }
             return true;
         }
 
@@ -46,7 +94,9 @@
             if (e.key !== "Enter") { return; }
             e.preventDefault();                       // không gửi form khi quét
             if (them(o.value, "ban-phim")) { o.value = ""; }
-            o.focus();
+            // Trang có thể chuyển focus sang ô số lượng khi đã quét đủ; chỉ trả focus về ô quét khi trang không làm vậy.
+            var dangO = global.document.activeElement;
+            if (!dangO || dangO === o || dangO === global.document.body) { o.focus(); }
         });
 
         goc.addEventListener("quetma:focus", function () { o.focus(); });
@@ -59,20 +109,38 @@
         if (!nutCamera || !video || !coHoTroCamera()) { return; }
         nutCamera.hidden = false;
 
-        var luong = null, boDem = null, boQuet = null, maGanNhat = "", lucGanNhat = 0;
+        var luong = null, boDem = null, boQuet = null, dangDoc = false, maGanNhat = "", lucThayCuoi = 0;
+
+        function taoBoQuet() {
+            if (boQuet) { return Promise.resolve(boQuet); }
+            var lay = typeof global.BarcodeDetector.getSupportedFormats === "function"
+                ? global.BarcodeDetector.getSupportedFormats() : Promise.resolve([]);
+            return lay.then(function (coSan) {
+                var hopLe = DINH_DANG_UU_TIEN.filter(function (d) { return coSan.indexOf(d) >= 0; });
+                boQuet = hopLe.length ? new global.BarcodeDetector({ formats: hopLe }) : new global.BarcodeDetector();
+                return boQuet;
+            }, function () { boQuet = new global.BarcodeDetector(); return boQuet; });
+        }
+
+        function nhay() {
+            video.classList.remove("quet-ma-video--thay");
+            void video.offsetWidth;
+            video.classList.add("quet-ma-video--thay");
+        }
 
         function dung() {
             if (boDem) { global.clearInterval(boDem); boDem = null; }
             if (luong) { luong.getTracks().forEach(function (t) { t.stop(); }); luong = null; }
             video.srcObject = null;
             video.hidden = true;
+            dangDoc = false; maGanNhat = "";
             nutCamera.textContent = "Quét bằng camera";
             nutCamera.setAttribute("aria-pressed", "false");
         }
 
         function bat() {
-            boQuet = boQuet || new global.BarcodeDetector();
-            return global.navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+            taoBoQuet()
+                .then(function () { return global.navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); })
                 .then(function (s) {
                     luong = s;
                     video.srcObject = s;
@@ -82,20 +150,27 @@
                     return video.play();
                 })
                 .then(function () {
+                    bao(goc, "Camera đang bật. Đưa mã vạch vào giữa khung hình, giữ yên một chút.", "tin");
                     boDem = global.setInterval(function () {
-                        if (!luong || video.readyState < 2) { return; }
+                        if (!luong || dangDoc || video.readyState < 2) { return; }
+                        dangDoc = true;                       // không chồng nhiều lần đọc khi máy chậm
                         boQuet.detect(video).then(function (kq) {
-                            if (!kq || !kq.length) { return; }
+                            dangDoc = false;
+                            if (!luong || !kq || !kq.length) { return; }
                             var v = kq[0].rawValue, bayGio = Date.now();
-                            var trung = v === maGanNhat && bayGio - lucGanNhat < KHOANG_CHONG_TRUNG_MS;
-                            maGanNhat = v; lucGanNhat = bayGio;
-                            if (!trung) { them(v, "camera"); }
-                        }).catch(function () { /* khung hình lỗi: bỏ qua, quét khung sau */ });
+                            var vanCon = v === maGanNhat && bayGio - lucThayCuoi < KHOANG_CHONG_TRUNG_MS;
+                            lucThayCuoi = bayGio;
+                            if (vanCon) { return; }          // mã cũ vẫn nằm trong khung: không tính lại
+                            maGanNhat = v;
+                            nhay();
+                            them(v, "camera");
+                        }).catch(function () { dangDoc = false; /* khung hình lỗi: bỏ qua, quét khung sau */ });
                     }, CHU_KY_QUET_MS);
                 })
                 .catch(function (loi) {
                     dung();
-                    if (thongBao) { thongBao.textContent = "Không mở được camera: " + (loi && loi.message ? loi.message : loi); }
+                    bao(goc, "Không mở được camera: " + (loi && loi.message ? loi.message : loi) +
+                        ". Hãy cho phép trình duyệt dùng camera, hoặc gõ mã rồi nhấn Enter.", "loi");
                 });
         }
 
@@ -108,7 +183,7 @@
         Array.prototype.forEach.call((goc || global.document).querySelectorAll("[data-quet-ma]"), khoiTao);
     }
 
-    global.QuetMa = { khoiTao: khoiTao, khoiTaoTatCa: khoiTaoTatCa };
+    global.QuetMa = { khoiTao: khoiTao, khoiTaoTatCa: khoiTaoTatCa, bao: bao };
 
     if (global.document.readyState === "loading") {
         global.document.addEventListener("DOMContentLoaded", function () { khoiTaoTatCa(); });

@@ -102,18 +102,21 @@ else
     <script>
         (function () {
             var the = Array.prototype.slice.call(document.querySelectorAll('.dong-lay-hang'));
-            var thongBao = document.querySelector('[data-quet-ma-thongbao]');
-            function bao(t) { if (thongBao) { thongBao.textContent = t; } }
+            function bao(t, loai) { QuetMa.bao(null, t, loai); }
+            var ten = { o: 'ô', lo: 'lô', bt: 'mã vạch hàng' };
 
             // Chỉ dòng trên cùng (chưa xong) nhận mã quét, đúng thứ tự: ô rồi lô rồi mã vạch.
             document.addEventListener('quetma:them', function (e) {
                 var d = the[0];
-                if (!d) { return; }
+                if (!d) { bao('Phiếu này không còn dòng nào chờ lấy.', 'tin'); return; }
                 var ma = e.detail.giaTri.toLowerCase();
                 var buoc = !d.querySelector('.f-o').value ? 'o' : !d.querySelector('.f-lo').value ? 'lo' : !d.querySelector('.f-bt').value ? 'bt' : null;
-                if (!buoc) { return; }
-                var maCan = d.dataset['ma' + (buoc === 'o' ? 'O' : buoc === 'lo' ? 'Lo' : 'Bt')].toLowerCase();
-                if (ma !== maCan) { bao('Mã "' + e.detail.giaTri + '" không khớp — hãy quét đúng ' + (buoc === 'o' ? 'ô' : buoc === 'lo' ? 'lô' : 'mã vạch') + ' của dòng trên cùng.'); return; }
+                if (!buoc) { bao('Dòng trên cùng đã quét đủ ô, lô và mã vạch. Kiểm tra số lượng thực lấy rồi bấm Xác nhận.', 'tin'); return; }
+                var maCan = d.dataset['ma' + (buoc === 'o' ? 'O' : buoc === 'lo' ? 'Lo' : 'Bt')];
+                if (ma !== maCan.toLowerCase()) {
+                    bao('Sai mã: "' + e.detail.giaTri + '". Cần quét ' + ten[buoc] + ' ' + maCan + ' của dòng trên cùng. Chưa ghi gì.', 'loi');
+                    return;
+                }
 
                 d.querySelector('.f-' + buoc).value = e.detail.giaTri;
                 d.querySelector('[data-slot="' + buoc + '"]').textContent = 'Đã quét ' + (buoc === 'o' ? 'ô' : buoc === 'lo' ? 'lô' : 'mã vạch');
@@ -122,7 +125,12 @@ else
                 if (d.querySelector('.f-o').value && d.querySelector('.f-lo').value && d.querySelector('.f-bt').value) {
                     var form = d.querySelector('.form-xac-nhan');
                     form.hidden = false;
-                    form.querySelector('.f-sl').focus();
+                    // Quét bằng camera thì không bật bàn phím điện thoại; chỉ cuộn tới nút Xác nhận.
+                    if (e.detail.nguon === 'camera') { form.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                    else { form.querySelector('.f-sl').focus(); }
+                    bao('Đúng mã vạch hàng. Đã quét đủ: kiểm tra số lượng thực lấy rồi bấm Xác nhận.', 'tot');
+                } else {
+                    bao('Đúng ' + ten[buoc] + '. Quét tiếp ' + (buoc === 'o' ? 'mã lô ' + d.dataset.maLo : 'mã vạch hàng ' + d.dataset.maBt) + '.', 'tot');
                 }
             });
 

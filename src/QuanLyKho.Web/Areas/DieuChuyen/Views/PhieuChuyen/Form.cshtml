@@ -69,7 +69,7 @@
                     <option value="">-- Chọn tuyến --</option>
                     @foreach (var t in tuyen)
                     {
-                        <option value="@t.MaKhoXuat-@t.MaKhoNhap" data-c="@t.DonGiaVC" data-f="@t.PhiChuyen"
+                        <option value="@t.MaKhoXuat-@t.MaKhoNhap" data-c="@t.DonGiaVC.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-f="@t.PhiChuyen.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                 selected="@(t.MaKhoXuat == Model.MaKhoXuat && t.MaKhoNhap == Model.MaKhoNhap)">@t.Ten</option>
                     }
                 </select>

@@ -1,17 +1,62 @@
 #!/usr/bin/env bash
-# Chạy ứng dụng ở cổng 5141 nếu chưa chạy. Gọi mỗi lần codespace bật lên hoặc mở lại cửa sổ.
-# Tham số "mo-cong" (chỉ dùng khi codespace bật lên) thì đặt thêm cổng 5141 Public; mở lại cửa sổ không đụng tới cổng,
-# để ai đã tắt Public sau khi demo thì cổng vẫn tắt.
+# Gọi mỗi lần codespace bật lên (postStartCommand, tham số "mo-cong") hoặc mở lại cửa sổ (postAttachCommand).
+#  1. Tự lấy bản mới nhất từ GitHub cho nhánh đang dùng, để mọi người mở codespace là có code mới, không phải gõ git pull.
+#  2. Chạy ứng dụng ở cổng 5141 nếu chưa chạy; code vừa đổi thì build và chạy lại.
+#  3. Tham số "mo-cong" thì đặt thêm cổng 5141 Public; mở lại cửa sổ không đụng tới cổng,
+#     để ai đã tắt Public sau khi demo thì cổng vẫn tắt.
 cd "$(dirname "$0")/.."
 
+# Hai lệnh postStart và postAttach có thể chạy cùng lúc: khóa để chỉ một lệnh cập nhật và khởi động ứng dụng.
+exec 9> /tmp/quanlykho.lock
+flock 9
+
+# ---- 1. Tự cập nhật ----
+# An toàn: chỉ cập nhật khi không có sửa đổi chưa commit, và chỉ tiến lên (fast-forward), không bao giờ ghi đè việc đang làm.
+# Nhánh đã gộp rồi bị xóa trên GitHub (vd. nhánh của một PR cũ) thì chuyển về main.
+cap_nhat() {
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    echo "Có sửa đổi chưa commit: không tự cập nhật (commit hoặc bỏ sửa đổi rồi mở lại codespace)."
+    return
+  fi
+  if ! timeout 60 git fetch -q --prune origin; then
+    echo "Không tải được bản mới từ GitHub (mạng?): chạy bản đang có."
+    return
+  fi
+  local nhanh
+  nhanh=$(git rev-parse --abbrev-ref HEAD)
+  if [ "$nhanh" = "HEAD" ]; then echo "Không ở nhánh nào (detached HEAD): không tự cập nhật."; return; fi
+  if ! git rev-parse -q --verify "refs/remotes/origin/$nhanh" > /dev/null; then
+    echo "Nhánh $nhanh không còn trên GitHub (đã gộp): chuyển sang main."
+    git switch -q main 2> /dev/null || git switch -q -c main --track origin/main || return
+    nhanh=main
+  fi
+  if git merge -q --ff-only "origin/$nhanh"; then
+    echo "Nhánh $nhanh: $(git log -1 --format='%h %s')"
+  else
+    echo "Nhánh $nhanh có commit riêng chưa đẩy lên GitHub: không tự cập nhật."
+  fi
+}
+
+truoc=$(git rev-parse HEAD 2> /dev/null)
+cap_nhat 2>&1 | sed "s/^/[$(date '+%H:%M:%S')] /" | tee -a /tmp/quanlykho-capnhat.log
+sau=$(git rev-parse HEAD 2> /dev/null)
+
+# ---- 2. Chạy ứng dụng ----
+if [ "$truoc" != "$sau" ] && pgrep -f '[Q]uanLyKho.Web' > /dev/null; then
+  echo "Code đã đổi: dừng ứng dụng cũ để chạy bản mới." | tee -a /tmp/quanlykho-capnhat.log
+  pkill -f '[Q]uanLyKho.Web'
+  for i in $(seq 1 20); do pgrep -f '[Q]uanLyKho.Web' > /dev/null || break; sleep 1; done
+fi
 if ! pgrep -f '[Q]uanLyKho.Web' > /dev/null; then
   dotnet build src/QuanLyKho.Web -v q > /tmp/quanlykho-build.log 2>&1
   setsid nohup dotnet run --no-build --project src/QuanLyKho.Web --launch-profile http --urls http://0.0.0.0:5141 \
     > /tmp/quanlykho.log 2>&1 < /dev/null &
 fi
+flock -u 9
 
 [ "$1" = "mo-cong" ] || exit 0
 
+# ---- 3. Cổng Public ----
 # Mỗi lần bật lại, Codespaces đưa cổng về Private (chỉ chủ codespace mở được).
 # Đặt cổng ngay trong postStartCommand, không chạy nền: thử trên codespace thật (29/11/2026) cho thấy tiến trình nền
 # tạo ở bước này bị dừng trước khi kịp chạy, nên cổng không bao giờ được đặt và log rỗng.

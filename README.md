@@ -17,7 +17,7 @@ Trạng thái khi đóng dự án (11/2026): đã xong nhập kho (T1-1 đến T
 Không cần cài gì trên máy: trên trang GitHub của kho mã bấm **Code** > **Codespaces** > **Create codespace on main**. Lần đầu mất vài phút để dựng .NET 10 và SQL Server 2022 (cấu hình ở `.devcontainer/`); ứng dụng tự áp migration, nạp dữ liệu mẫu rồi chạy ở cổng 5141.
 
 - Đăng nhập bằng `quantri`, `quanlykho`, `thukho` hoặc `nhanvienbh`, mật khẩu `Thu12345` (chỉ dùng cho bản chạy thử).
-- Gửi đường dẫn cho người khác: mỗi lần codespace bật lên, script `.devcontainer/chay-ung-dung.sh` thử tự đặt cổng 5141 Public (kết quả ở `/tmp/quanlykho-cong.log`). Token mặc định của codespace có thể không đủ quyền đổi cổng; khi đó đặt tay: tab **Ports**, chuột phải cổng 5141 > **Port Visibility** > **Public**. Mở lại cửa sổ không bật lại Public. Ai có đường dẫn cũng đăng nhập được bằng tài khoản mẫu, nên tắt Public sau khi demo.
+- Gửi đường dẫn cho người khác: mỗi lần codespace bật lên, script `.devcontainer/chay-ung-dung.sh` thử tự đặt cổng 5141 Public (kết quả ở `/tmp/quanlykho-cong.log`). Token mặc định của codespace đổi được cổng (đã thử ngày 29/11/2026); nếu log báo lỗi hoặc cổng vẫn Private thì đặt tay: tab **Ports**, chuột phải cổng 5141 > **Port Visibility** > **Public**. Mở lại cửa sổ không bật lại Public. Ai có đường dẫn cũng đăng nhập được bằng tài khoản mẫu, nên tắt Public sau khi demo.
 - Ứng dụng không lên: xem `/tmp/quanlykho.log`, hoặc chạy tay lệnh dưới. Lệnh `setsid` giữ ứng dụng chạy cả khi Terminal đóng hoặc VS Code mất kết nối; chạy `dotnet run` thường thì đóng Terminal là ứng dụng dừng và đường dẫn báo lỗi 502.
 
   ```bash

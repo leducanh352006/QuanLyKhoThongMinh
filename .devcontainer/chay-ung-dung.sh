@@ -13,21 +13,22 @@ fi
 [ "$1" = "mo-cong" ] || exit 0
 
 # Mỗi lần bật lại, Codespaces đưa cổng về Private (chỉ chủ codespace mở được).
-# Chờ ứng dụng trả lời (tối đa 5 phút) rồi đặt cổng Public, thử lại 3 lần; không được thì ghi rõ cách làm tay.
-cat > /tmp/quanlykho-mo-cong.sh << 'EOF'
-for i in $(seq 1 60); do
-  curl -s -o /dev/null http://localhost:5141/ && break
-  sleep 5
-done
-for lan in 1 2 3; do
-  if gh codespace ports visibility 5141:public -c "$CODESPACE_NAME"; then
-    echo "Đã đặt cổng 5141 Public."
-    exit 0
-  fi
-  sleep 10
-done
-echo "KHÔNG đặt được cổng 5141 Public (token của codespace có thể không đủ quyền, xem lỗi ở trên). Làm tay: tab Cổng, chuột phải dòng 5141, Khả năng hiển thị cổng, Public."
-exit 1
-EOF
-setsid nohup bash /tmp/quanlykho-mo-cong.sh > /tmp/quanlykho-cong.log 2>&1 < /dev/null &
-echo "Ứng dụng đang khởi động ở cổng 5141. Kết quả mở cổng: cat /tmp/quanlykho-cong.log"
+# Đặt cổng ngay trong postStartCommand, không chạy nền: thử trên codespace thật (29/11/2026) cho thấy tiến trình nền
+# tạo ở bước này bị dừng trước khi kịp chạy, nên cổng không bao giờ được đặt và log rỗng.
+# Chờ ứng dụng trả lời (tối đa 3 phút) rồi đặt cổng Public, thử lại 3 lần; không được thì ghi rõ cách làm tay.
+{
+  for i in $(seq 1 36); do
+    curl -s -o /dev/null --max-time 3 http://localhost:5141/ && break
+    sleep 5
+  done
+  for lan in 1 2 3; do
+    if timeout 30 gh codespace ports visibility 5141:public -c "$CODESPACE_NAME"; then
+      echo "Đã đặt cổng 5141 Public ($(date '+%H:%M:%S'))."
+      exit 0
+    fi
+    sleep 10
+  done
+  echo "KHÔNG đặt được cổng 5141 Public (xem lỗi ở trên). Làm tay: tab Cổng, chuột phải dòng 5141, Khả năng hiển thị cổng, Public."
+  exit 1
+} 2>&1 | tee /tmp/quanlykho-cong.log
+exit 0   # không làm hỏng bước khởi động codespace nếu đặt cổng thất bại; lỗi đã ghi ở log trên

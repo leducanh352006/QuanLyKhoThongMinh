@@ -78,6 +78,14 @@ public static class SeedDataSet
         new(3, "Tai nghe Bluetooth", 3, "cái", CoHanDung: false),
     };
 
+    // Mỗi nhà cung cấp mẫu cung cấp đúng mặt hàng cùng ngành: dệt may → áo, mỹ phẩm → kem, điện tử → tai nghe.
+    public static readonly IReadOnlyList<NhaCungCapSanPhamSeed> NhaCungCapSanPham = new NhaCungCapSanPhamSeed[]
+    {
+        new(1, 1),
+        new(2, 2),
+        new(3, 3),
+    };
+
     // Mã vạch là dữ liệu mẫu, không phải mã GS1 thật.
     public static readonly IReadOnlyList<BienTheSeed> BienThe = new BienTheSeed[]
     {

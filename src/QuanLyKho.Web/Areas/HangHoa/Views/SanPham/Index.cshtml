@@ -11,7 +11,10 @@
     </div>
     @if (duocSua)
     {
-        <a class="btn btn-primary" asp-action="Them">Thêm sản phẩm</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" asp-action="NhapFile">Nhập nhiều từ file Excel</a>
+            <a class="btn btn-primary" asp-action="Them">Thêm sản phẩm</a>
+        </div>
     }
 </header>
 

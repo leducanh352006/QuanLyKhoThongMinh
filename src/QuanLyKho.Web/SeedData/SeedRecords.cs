@@ -22,6 +22,8 @@ public sealed record NhaCungCapSeed(int MaNCC, string TenNCC, string? SDT, strin
 
 public sealed record SanPhamSeed(int MaSP, string TenSP, int MaDM, string DonViTinh, bool CoHanDung);
 
+public sealed record NhaCungCapSanPhamSeed(int MaNCC, int MaSP);
+
 /// <summary>Kích thước (cm) và khối lượng (kg) của một đơn vị.</summary>
 public sealed record BienTheSeed(
     int MaBT, int MaSP, string MaVach, string ThuocTinh,

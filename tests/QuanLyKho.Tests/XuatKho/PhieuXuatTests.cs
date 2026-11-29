@@ -7,15 +7,31 @@ namespace QuanLyKho.Tests;
 /// <summary>Kiểm thử việc T2-1 (Tạo phiếu xuất). Không cần SQL Server.</summary>
 public class PhieuXuatTests
 {
-    // Một phiếu hợp lệ: kho 1, loại Khác, một dòng 5 cái của biến thể 1.
+    // Một phiếu hợp lệ: kho 1, loại Khác, có nơi nhận, một dòng 5 cái của biến thể 1.
     private static PhieuXuat PhieuHopLe() => new()
     {
-        LoaiPhieu = PhieuXuat.Khac, MaKho = 1,
+        LoaiPhieu = PhieuXuat.Khac, MaKho = 1, DoiTuong = "Cửa hàng Quận 1",
         ChiTiet = { new ChiTietPhieuXuat { MaBT = 1, SoLuong = 5 } },
     };
 
     [Fact]
     public void PhieuHopLe_KhongCoLoi() => Assert.Null(PhieuHopLe().KiemTra());
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void LoaiKhac_ThieuNoiNhan_BiTuChoi(string? noiNhan)
+    {
+        var p = PhieuHopLe(); p.DoiTuong = noiNhan;
+        Assert.Equal("Ghi nơi nhận: hàng xuất cho khách hàng, cửa hàng hoặc đơn vị nào.", p.KiemTra());
+    }
+
+    [Fact]
+    public void HuyHang_KhongCanNoiNhan()
+    {
+        var p = PhieuHopLe(); p.LoaiPhieu = PhieuXuat.HuyHang; p.LyDo = "Hết hạn"; p.DoiTuong = null;
+        Assert.Null(p.KiemTra());
+    }
 
     [Fact]
     public void PhieuThieuDoKiemKe_KhongTaoTay()

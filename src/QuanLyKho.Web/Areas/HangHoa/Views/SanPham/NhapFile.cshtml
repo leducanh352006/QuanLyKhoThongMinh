@@ -1,0 +1,121 @@
+@using QuanLyKho.Web.Areas.HangHoa.Services
+@{
+    var kq = ViewBag.KetQua as KetQuaNhap;
+    var vanBan = ViewBag.VanBan as string;
+    var loi = ViewData["Loi"] as string;
+}
+
+<header class="trang-dau">
+    <h1>Nhập sản phẩm từ file</h1>
+    <p class="mota">
+        Thêm nhiều sản phẩm một lần thay vì nhập tay từng cái. Mỗi dòng là một loại hàng (một size, một màu...). Các dòng cùng tên sản phẩm được gộp vào một sản phẩm.
+        Hệ thống kiểm tra hết trước khi ghi: còn dòng sai thì không ghi gì, sửa xong nhập lại.
+    </p>
+</header>
+
+@if (loi is not null) { <div class="alert alert-danger" role="alert">@loi</div> }
+
+@if (kq is not null)
+{
+    <section class="khung-the mb-4" aria-labelledby="kqTieuDe">
+        <h2 class="h5" id="kqTieuDe">Kết quả kiểm tra</h2>
+        @foreach (var l in kq.LoiChung) { <div class="alert alert-danger" role="alert">@l</div> }
+
+        @if (kq.Dong.Count > 0)
+        {
+            var boQua = kq.Dong.Count(d => d.BoQua);
+            <ul class="mb-3">
+                <li><strong>@kq.SoDongMoi</strong> dòng sẽ được thêm (@kq.SoSanPhamMoi sản phẩm mới@(kq.DanhMucMoi.Count > 0 ? $", danh mục mới: {string.Join(", ", kq.DanhMucMoi)}" : "")).</li>
+                @if (boQua > 0) { <li><strong>@boQua</strong> dòng bỏ qua vì mã vạch đã có trong hệ thống (không sửa hàng cũ).</li> }
+                @if (kq.SoDongLoi > 0) { <li class="text-danger"><strong>@kq.SoDongLoi</strong> dòng bị lỗi: sửa trong file rồi kiểm tra lại. Chưa ghi gì.</li> }
+            </ul>
+
+            @if (kq.CoTheGhi)
+            {
+                <form method="post" asp-action="NhapFile" class="mb-3">
+                    <input type="hidden" name="vanBan" value="@vanBan" />
+                    <input type="hidden" name="ghi" value="true" />
+                    <button type="submit" class="btn btn-success">Nhập @kq.SoDongMoi mặt hàng vào hệ thống</button>
+                </form>
+            }
+            else if (kq.SoDongLoi == 0 && kq.SoDongMoi == 0)
+            {
+                <p class="khung-trong">Mọi mã vạch trong file đều đã có, không có gì mới để nhập.</p>
+            }
+
+            <div class="bang-cuon">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Dòng</th><th scope="col">Sản phẩm</th><th scope="col">Loại</th><th scope="col">Mã vạch</th>
+                            <th scope="col">Kích thước, khối lượng</th><th scope="col">Nhà cung cấp</th><th scope="col">Kết quả</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in kq.Dong.OrderBy(d => d.HopLe).ThenBy(d => d.SoDong))
+                        {
+                            <tr class="@(d.HopLe ? null : "table-danger")">
+                                <td class="so-bang">@d.SoDong</td>
+                                <td>@d.TenSP<br /><span class="text-body-secondary small">@d.TenDM · @d.DonViTinh@(d.CoHanDung ? " · có hạn dùng" : "")</span></td>
+                                <td>@d.ThuocTinh</td>
+                                <td>@d.MaVach</td>
+                                <td class="small">@d.Dai × @d.Rong × @d.Cao cm, @d.KhoiLuong kg</td>
+                                <td class="small">@(d.TenNCC.Length > 0 ? d.TenNCC : "—")</td>
+                                <td>
+                                    @if (!d.HopLe)
+                                    {
+                                        <ul class="mb-0 ps-3 text-danger small">@foreach (var l in d.Loi) { <li>@l</li> }</ul>
+                                    }
+                                    else if (d.BoQua) { <span class="nhan">Bỏ qua: mã vạch đã có</span> }
+                                    else { <span class="nhan nhan-tot">@(d.MaSP is null ? "Thêm mới" : "Thêm vào sản phẩm có sẵn")</span> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<section class="khung-the mb-4" aria-labelledby="buoc1">
+    <h2 class="h5" id="buoc1">1. Chuẩn bị bảng</h2>
+    <p>
+        Tải <a asp-action="FileMau">file mẫu</a>, mở bằng Excel, xóa hai dòng ví dụ rồi điền hàng của bạn. Dòng đầu tiên là tiêu đề, giữ nguyên.
+        Đã có bảng sẵn thì chỉ cần đặt tên cột giống bảng dưới (thứ tự cột không quan trọng).
+    </p>
+    <div class="bang-cuon">
+        <table class="table table-sm">
+            <thead><tr><th scope="col">Cột</th><th scope="col">Bắt buộc</th><th scope="col">Ví dụ</th></tr></thead>
+            <tbody>
+                @foreach (var c in NhapSanPhamService.Cot)
+                {
+                    <tr><td>@c.TieuDe</td><td>@(c.BatBuoc ? "Có" : "Không")</td><td>@c.ViDu</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <ul class="small text-body-secondary mb-0">
+        <li>Kích thước và khối lượng là của <strong>một đơn vị</strong> hàng; hệ thống dùng để tính ô nào còn đủ chỗ khi gợi ý xếp hàng.</li>
+        <li>Danh mục chưa có sẽ được tạo mới. Nhà cung cấp phải có sẵn ở màn hình Nhà cung cấp; ghi vào thì phiếu nhập của nhà cung cấp đó sẽ chọn được hàng này.</li>
+        <li>Mã vạch đã có trong hệ thống thì dòng đó được bỏ qua, nên nhập lại cùng một file không bị trùng.</li>
+        <li>Tối đa @NhapSanPhamService.SoDongToiDa dòng mỗi lần.</li>
+    </ul>
+</section>
+
+<section class="khung-the mb-4" aria-labelledby="buoc2">
+    <h2 class="h5" id="buoc2">2. Đưa bảng lên để kiểm tra</h2>
+    <form method="post" asp-action="NhapFile" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label class="form-label" for="tep">Cách 1: chọn file CSV (trong Excel: Lưu thành → "CSV UTF-8")</label>
+            <input class="form-control" type="file" id="tep" name="tep" accept=".csv,text/csv,.txt" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="vanBan">Cách 2: bôi đen các ô trong Excel (cả dòng tiêu đề), Ctrl+C rồi dán vào đây</label>
+            <textarea class="form-control font-monospace" id="vanBan" name="vanBan" rows="6" spellcheck="false">@(kq is { CoTheGhi: false } ? vanBan : null)</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Kiểm tra</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Quay lại danh sách</a>
+        <p class="form-text mb-0">Bước này chỉ kiểm tra, chưa ghi gì. Có file thì dùng file, không thì dùng bảng dán.</p>
+    </form>
+</section>

@@ -66,7 +66,7 @@ public class GoiYG2TocDoTests
             new string('K', 120), "30×25×3 cm", 182_892m, 108.08m,
             "nhóm C (xuất 0 trong 30 ngày), để ô xa, nhường ô gần cho hàng bán chạy", soOTranhTronHan: 3);
         Assert.True(lyDo.Length <= 500, $"Lý do dài {lyDo.Length} ký tự");
-        Assert.StartsWith("Điểm S =", lyDo);
+        Assert.StartsWith("Xếp 19 ", lyDo);
     }
 
     [Fact]

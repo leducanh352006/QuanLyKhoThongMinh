@@ -1,0 +1,55 @@
+@using QuanLyKho.Web.Areas.HangHoa.Controllers
+@using QuanLyKho.Web.Areas.HangHoa.Services
+@model List<SanPhamChon>
+@{
+    var n = (NhaCungCapDong)ViewBag.NhaCungCap;
+    var daChon = (HashSet<int>)ViewBag.DaChon;
+}
+
+<header class="trang-dau">
+    <h1>Mặt hàng cung cấp</h1>
+    <p class="mota">
+        Đánh dấu các sản phẩm mà <strong>@n.TenNCC</strong> cung cấp. Ở phiếu nhập, chọn nhà cung cấp này thì chỉ hiện mặt hàng thuộc các sản phẩm đã đánh dấu;
+        lưu phiếu có mặt hàng ngoài danh sách sẽ bị từ chối. Một sản phẩm có thể do nhiều nhà cung cấp cung cấp.
+    </p>
+</header>
+
+@if (Model.Count == 0)
+{
+    <p class="khung-trong">Chưa có sản phẩm nào. Thêm sản phẩm ở danh mục Sản phẩm trước.</p>
+}
+else
+{
+    <form method="post" asp-action="MatHang" asp-route-id="@n.MaNCC" class="khung-form">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-chon="tat">Chọn tất cả</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-chon="bo">Bỏ chọn tất cả</button>
+        </div>
+        @foreach (var nhom in Model.GroupBy(s => s.TenDM))
+        {
+            <fieldset class="mb-3">
+                <legend class="h6">@nhom.Key</legend>
+                @foreach (var s in nhom)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="maSP" value="@s.MaSP" id="sp@(s.MaSP)" checked="@daChon.Contains(s.MaSP)" />
+                        <label class="form-check-label" for="sp@(s.MaSP)">@s.TenSP <span class="text-body-secondary">(@s.DonViTinh)</span></label>
+                    </div>
+                }
+            </fieldset>
+        }
+        <button type="submit" class="btn btn-primary">Lưu</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Hủy</a>
+    </form>
+}
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-chon]').forEach(function (nut) {
+            nut.addEventListener('click', function () {
+                var bat = nut.dataset.chon === 'tat';
+                document.querySelectorAll('input[name="maSP"]').forEach(function (o) { o.checked = bat; });
+            });
+        });
+    </script>
+}

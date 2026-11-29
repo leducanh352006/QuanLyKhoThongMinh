@@ -51,7 +51,7 @@
         <div class="bang-cuon mt-2">
             <table class="table table-sm align-middle mb-2">
                 <caption class="visually-hidden">Các dòng đề xuất @(g.TrangThai == TrangThaiGoiY.DaSuaVaDuyet ? "đã được người duyệt sửa" : "của hệ thống")</caption>
-                <thead><tr><th scope="col">Hàng, vị trí</th><th scope="col" class="text-end">Số lượng</th><th scope="col">Lý do và số liệu căn cứ</th></tr></thead>
+                <thead><tr><th scope="col">Hàng, vị trí</th><th scope="col" class="text-end">Số lượng</th><th scope="col">Vì sao hệ thống đề xuất</th></tr></thead>
                 <tbody>
                     @foreach (var c in g.ChiTiet)
                     {
@@ -66,7 +66,7 @@
             <h4 class="h6">Đề xuất gốc của hệ thống (trước khi sửa)</h4>
             <div class="bang-cuon">
                 <table class="table table-sm align-middle text-secondary">
-                    <thead><tr><th scope="col">Hàng, vị trí</th><th scope="col" class="text-end">Số lượng</th><th scope="col">Lý do</th></tr></thead>
+                    <thead><tr><th scope="col">Hàng, vị trí</th><th scope="col" class="text-end">Số lượng</th><th scope="col">Vì sao</th></tr></thead>
                     <tbody>
                         @foreach (var c in goc)
                         {

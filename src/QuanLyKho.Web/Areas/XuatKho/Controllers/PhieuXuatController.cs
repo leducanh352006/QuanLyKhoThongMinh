@@ -35,7 +35,11 @@ public class PhieuXuatController(
     public async Task<IActionResult> Index(string? q, DateOnly? tuNgay, DateOnly? denNgay)
     {
         var truy = Db.PhieuXuat.Include(p => p.Kho).Include(p => p.ChiTiet).AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q)) truy = truy.Where(p => p.SoPhieu.Contains(q.Trim()));
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var tim = q.Trim();
+            truy = truy.Where(p => p.SoPhieu.Contains(tim) || (p.DoiTuong != null && p.DoiTuong.Contains(tim)));   // số phiếu hoặc nơi nhận
+        }
         if (tuNgay is DateOnly tu) truy = truy.Where(p => p.ThoiGian >= DauNgayUtc(tu));
         if (denNgay is DateOnly den) truy = truy.Where(p => p.ThoiGian <= DauNgayUtc(den.AddDays(1)).AddTicks(-1));
 
@@ -221,6 +225,10 @@ public class PhieuXuatController(
 
     private async Task<IActionResult> Luu(PhieuXuat p)
     {
+        // Trả lại hàng mua: hàng đi về nhà cung cấp của phiếu nhập gốc, máy chủ tự ghi nơi nhận thay vì tin ô nhập.
+        if (p.LoaiPhieu == PhieuXuat.TraLaiHangMua && p.MaPNGoc is int goc)
+            p.DoiTuong = await Db.PhieuNhap.Where(n => n.MaPN == goc).Join(Db.NhaCungCap, n => n.MaNCC, c => c.MaNCC, (n, c) => c.TenNCC)
+                .FirstOrDefaultAsync() ?? p.DoiTuong;
         // Trả lại hàng mua lấy hàng không đạt từ khu tiếp nhận (Bảng 2.4 dòng 7): kiểm theo số chưa trả hết của phiếu nhập gốc,
         // không xét tồn khả dụng (hàng ở đó vốn đã bị loại khỏi tồn khả dụng, xem KiemTraTonKhaDung).
         var loi = p.KiemTra() ?? await KiemTraDanhMuc(p)
@@ -403,6 +411,9 @@ public class PhieuXuatController(
             .OrderBy(x => x.Ten).ToDictionaryAsync(x => x.MaBT, x => x.Ten);
         ViewBag.PhieuNhap = await Db.PhieuNhap.Where(n => n.TrangThai != PhieuNhap.Nhap)
             .OrderByDescending(n => n.MaPN).Take(200).ToDictionaryAsync(n => n.MaPN, n => n.SoPhieu);
+        // Nơi nhận đã dùng ở các phiếu trước để gợi ý, giúp cùng một khách hàng luôn ghi cùng một tên (dễ lọc, dễ truy).
+        ViewBag.NoiNhanCu = await Db.PhieuXuat.Where(x => x.DoiTuong != null && x.LoaiPhieu == PhieuXuat.Khac)
+            .GroupBy(x => x.DoiTuong!).OrderByDescending(g => g.Max(x => x.MaPX)).Select(g => g.Key).Take(100).ToListAsync();
         return View("Form", p);
     }
 }

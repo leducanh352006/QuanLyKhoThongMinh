@@ -12,12 +12,14 @@
  *   trang báo sau đó sẽ thay thông báo này.
  * - Nếu trình duyệt có BarcodeDetector và trang chạy trên HTTPS (hoặc localhost), nút "Quét bằng camera" hiện ra.
  *   Một mã nằm yên trong khung hình chỉ được tính một lần; phải đưa mã ra khỏi khung khoảng 1,5 giây thì mới tính lại.
+ *   Đang quét bằng camera mà trang tải lại (vd. sau khi gửi xác nhận) thì camera tự bật lại, tới khi người dùng bấm "Tắt camera".
  */
 (function (global) {
     "use strict";
 
     var KHOANG_CHONG_TRUNG_MS = 1500;   // mã đã quét phải vắng khỏi khung hình chừng này mới được tính lại
     var CHU_KY_QUET_MS = 250;
+    var KHOA_NHO_CAMERA = "quetma:camera";
     var DINH_DANG_UU_TIEN = ["code_128", "ean_13", "ean_8", "code_39", "upc_a", "upc_e", "itf", "qr_code"];
     var amThanh = null;
 
@@ -169,14 +171,28 @@
                 })
                 .catch(function (loi) {
                     dung();
+                    nho(false);
                     bao(goc, "Không mở được camera: " + (loi && loi.message ? loi.message : loi) +
                         ". Hãy cho phép trình duyệt dùng camera, hoặc gõ mã rồi nhấn Enter.", "loi");
                 });
         }
 
-        nutCamera.addEventListener("click", function () { if (luong) { dung(); } else { bat(); } });
+        // Nhớ người dùng đang quét bằng camera (theo tab) để trang tải lại sau khi gửi form thì camera tự bật lại,
+        // không phải bấm nút sau mỗi lần xác nhận. Chỉ tắt nhớ khi người dùng tự bấm "Tắt camera".
+        function nho(bat) {
+            try { if (bat) { global.sessionStorage.setItem(KHOA_NHO_CAMERA, "1"); } else { global.sessionStorage.removeItem(KHOA_NHO_CAMERA); } }
+            catch (e) { /* trình duyệt chặn lưu trữ: bỏ qua */ }
+        }
+        function dangNho() {
+            try { return global.sessionStorage.getItem(KHOA_NHO_CAMERA) === "1"; } catch (e) { return false; }
+        }
+
+        nutCamera.addEventListener("click", function () {
+            if (luong) { dung(); nho(false); } else { nho(true); bat(); }
+        });
         global.document.addEventListener("visibilitychange", function () { if (global.document.hidden) { dung(); } });
         global.addEventListener("pagehide", dung);
+        if (dangNho()) { bat(); }
     }
 
     function khoiTaoTatCa(goc) {

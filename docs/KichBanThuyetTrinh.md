@@ -63,9 +63,17 @@ Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mụ
 | Kho tổng, A1-02 | Kem `LO-2610-003` (hạn 30/09/2027) | 6 |
 | Kho tổng, A2-01 | Kem `LO-NK000136-01` (hạn 15/01/2028) | 10 |
 | Kho tổng, A2-01 | Tai nghe `LO-2610-004` | 52 |
+| Kho tổng, A2-01 | Tai nghe `LO-NK000137-01` | 1 (NK000137, thử quét ô/lô ở trang Sắp xếp, 29/11/2026) |
 | Kho quầy, A1-02 | Tai nghe `LO-2610-004` | 13 (đếm thực tế 12, chênh lệch chưa duyệt vì T3-7 chưa làm) |
 
 Áo thun không đổi so với dữ liệu mẫu.
+
+**Bổ sung sau tập dượt (29/11/2026), đã chạy thử trên CSDL thật:**
+- *Sắp xếp vào ô* có khung quét chung (máy quét hoặc camera điện thoại): quét mã ô để chọn lệnh, quét mã lô đúng là tự xác nhận. Quét lô trước, quét ô lạ hay sai lô đều báo đỏ và không ghi gì. Đang quét bằng camera thì sau khi trang tải lại camera tự bật lại. NK000137 (1 tai nghe) đi trọn luồng này.
+- *Phiếu nhập* chỉ hiện mặt hàng của nhà cung cấp đã chọn (khai báo ở Nhà cung cấp → Mặt hàng). Chọn Điện tử Thành Đạt chỉ còn tai nghe; gửi thẳng phiếu có áo thun bị máy chủ từ chối: *"Nhà cung cấp Công ty TNHH Điện tử Thành Đạt không cung cấp: Áo thun cổ tròn (Size M, trắng)…"*.
+- *Sản phẩm → Nhập nhiều từ file Excel*: tải file mẫu, điền hoặc dán bảng từ Excel, bấm Kiểm tra để xem từng dòng đúng sai, rồi mới nhập. Còn một dòng sai thì không ghi gì; mã vạch đã có thì bỏ qua; danh mục chưa có thì tạo; cột Nhà cung cấp nối luôn sản phẩm với nhà cung cấp để phiếu nhập lọc đúng.
+- *Lý do của gợi ý AI* (G1 lấy hàng, G2 xếp ô) viết lại bằng lời thường, không còn ký hiệu "Điểm S", "FEFO", "heuristic". Gợi ý tạo trước đó vẫn giữ câu cũ vì lý do được lưu cùng gợi ý.
+- *Phiếu xuất* loại Khác bắt buộc ghi **nơi nhận**; loại Trả lại hàng mua tự ghi nhà cung cấp của phiếu nhập gốc; danh sách phiếu xuất lọc được theo nơi nhận.
 
 ### 5.1 Phân quyền và menu theo vai trò (30 giây) ✔
 **LÀM:** Đăng nhập `quanlykho`, chỉ trang chủ (5 nhóm menu). Mở cửa sổ `nhanvienbh`: chỉ thấy Xuất kho. **NÓI:** Menu chỉ ẩn hiện; quyền được kiểm ở máy chủ bằng `[CanQuyen]`, gõ thẳng URL cũng bị chặn. Quản trị xem tiếp `/HeThong/PhanQuyen` (ma trận Xem, Thêm, Sửa, Xóa, Duyệt).
@@ -77,7 +85,7 @@ Tất cả dùng **Kho tổng** để ra đúng số liệu của báo cáo mụ
 **LÀM (thủ kho):**
 1. `/NhapKho/PhieuNhap` → Tạo phiếu nhập: Kho tổng, Công ty CP Mỹ phẩm Hương Việt, Kem chống nắng SPF50 số lượng 10 → Lưu phiếu nháp → **Xác nhận phiếu** (bấm OK ở hộp thoại).
 2. Có thể mở **In tem mã** (tem Code 128 gồm mã vạch kem và mã lô `LO-NK000002-01`). Rồi vào **Kiểm tra hàng nhập**: quét mã vạch `8930000000035` **và** mã lô `LO-NK000002-01` (thiếu một trong hai thì hệ thống báo "chưa quét đủ mã vạch và mã lô"), nhập thực nhận 10, đạt 10, hạn dùng 15/01/2028 → Lưu kết quả kiểm tra. Phiếu thành **Đã kiểm tra**; hàng nằm ở ô Tiếp nhận, chưa tính vào tồn khả dụng.
-3. **Sắp xếp vào ô** → "Gợi ý ô để xếp hàng". Kết quả thật: ô **A2-01**, S = 0,43 (hợp tốc độ bán 0,80, cạnh hàng cùng loại 0,00, lấp đầy 0,16), nhóm C, "bỏ qua 2 ô có lô khác hạn", ô còn 31.200 cm³ và 5,00 kg trước khi xếp.
+3. **Sắp xếp vào ô** → "Gợi ý ô để xếp hàng". Kết quả thật: ô **A2-01**, mức phù hợp 43/100. Cột "Vì sao hệ thống đề xuất" viết bằng lời thường: hàng bán chậm nên để ô xa, nhường ô gần cho hàng bán chạy; đã bỏ qua 2 ô đang chứa lô khác hạn dùng; trước khi xếp ô còn 31.200 cm³ và 5 kg. (Điểm vẫn tính theo công thức 0,5 × hợp tốc độ bán + 0,3 × cạnh hàng cùng loại + 0,2 × lấp đầy, chỉ đổi cách diễn đạt.)
 4. Bấm **Duyệt** (thủ kho được duyệt G2). Hệ thống **tự lập lệnh xếp** (Chờ xác nhận), không cần bấm "Lập lệnh xếp". Ở dòng lệnh: thử quét sai ô `O-K1-A1-01` → bị chặn với thông báo *"Quét sai ô: lệnh này xếp vào ô Ô A2-01. Chưa ghi nhận gì."*; rồi nhập đúng ô `O-K1-A2-01` và mã lô → **Xác nhận** → "Đã xếp 10 hàng vào ô A2-01… Phiếu NK000002 đã hoàn tất."
 
 **NÓI:** A1-01 và A1-02 bị loại vì đang chứa hai lô kem khác hạn (tránh trộn hạn, để lấy hàng FEFO không nhầm lô). Kem không bán trong 30 ngày nên thuộc nhóm C, được đẩy ra ô xa nhường ô gần cho hàng bán chạy. Mỗi dòng gợi ý có lý do kèm số liệu. Nếu cố xếp quá sức chứa, hệ thống từ chối và nói thiếu thể tích hay khối lượng.

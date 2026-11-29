@@ -35,6 +35,7 @@ namespace QuanLyKho.Web.Areas.XuatKho.Models
 
         public int MaKho { get; set; }
 
+        /// <summary>Nơi nhận hàng (khách hàng, cửa hàng, đơn vị). Bắt buộc với loại Khác; loại Trả lại hàng mua tự ghi tên nhà cung cấp của phiếu nhập gốc.</summary>
         public string? DoiTuong { get; set; }
 
         public string? ThamChieu { get; set; }
@@ -72,6 +73,8 @@ namespace QuanLyKho.Web.Areas.XuatKho.Models
             if (LoaiPhieu == TraLaiHangMua && MaPNGoc is null) return "Phiếu trả lại hàng mua phải chọn phiếu nhập gốc.";
             if (LoaiPhieu != TraLaiHangMua && MaPNGoc is not null) return "Chỉ phiếu trả lại hàng mua mới chọn phiếu nhập gốc.";
             if (LoaiPhieu == HuyHang && string.IsNullOrWhiteSpace(LyDo)) return "Phiếu hủy hàng phải ghi lý do.";
+            // Hàng xuất đi đâu phải ghi lại để truy được nguồn hàng; phiếu trả lại hàng mua tự lấy nhà cung cấp của phiếu nhập gốc.
+            if (LoaiPhieu == Khac && string.IsNullOrWhiteSpace(DoiTuong)) return "Ghi nơi nhận: hàng xuất cho khách hàng, cửa hàng hoặc đơn vị nào.";
             if (ChiTiet.Count == 0) return "Phiếu phải có ít nhất một dòng hàng.";
             if (ChiTiet.Any(d => d.MaBT <= 0)) return "Chọn mặt hàng cho mỗi dòng.";
             if (ChiTiet.Any(d => d.SoLuong <= 0)) return "Số lượng mỗi dòng phải lớn hơn 0.";

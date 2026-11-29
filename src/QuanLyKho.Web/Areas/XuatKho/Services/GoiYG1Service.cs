@@ -139,7 +139,7 @@ public sealed class GoiYG1Service(TimeProvider gio, KhoDbContext? db = null) : I
             .Select(t => new { t.MaLo, t.MaViTri, KhaDung = t.SoLuongTon - t.SoLuongGiu }).ToListAsync(ct))
             .ToDictionary(t => (t.MaLo, t.MaViTri), t => t.KhaDung);
         var layTaiO = phan.GroupBy(x => (x.MaLo, x.MaViTri)).ToDictionary(g => g.Key, g => g.Sum(x => x.SoLuong));
-        var hanCon = hanConToiThieu > 0 ? $" Chỉ dùng lô còn hạn ít nhất {hanConToiThieu} ngày theo yêu cầu của phiếu." : "";
+        var hanCon = hanConToiThieu > 0 ? $" Phiếu yêu cầu hàng còn hạn ít nhất {hanConToiThieu} ngày nên chỉ chọn lô đạt điều kiện này." : "";
 
         var sapXep = phan.OrderBy(x => duongDan.GetValueOrDefault(x.MaViTri, "")).ThenBy(x => x.MaLo).ToList();
 
@@ -147,14 +147,15 @@ public sealed class GoiYG1Service(TimeProvider gio, KhoDbContext? db = null) : I
         {
             var l = lo[x.MaLo];
             var tenO = viTri[x.MaViTri].MaVachO ?? $"#{x.MaViTri}";
-            var nhap = ngayNhap.TryGetValue(x.MaLo, out var n) ? $"nhập ngày {n.AddHours(7):dd/MM/yyyy}" : "chưa có ngày nhập trong sổ, xếp theo mã lô";
+            // Lời thường cho người lấy hàng: lấy gì, ở đâu, vì sao lô này trước (không dùng thuật ngữ FEFO/FIFO).
+            var nhap = ngayNhap.TryGetValue(x.MaLo, out var n) ? $"nhập kho ngày {n.AddHours(7):dd/MM/yyyy}" : "chưa rõ ngày nhập nên xếp theo mã lô";
             var co = khaDung.GetValueOrDefault((x.MaLo, x.MaViTri));
-            var sach = layTaiO[(x.MaLo, x.MaViTri)] >= co ? " Lấy hết hàng của lô ở ô này, ô được trống chỗ." : "";
+            var sach = layTaiO[(x.MaLo, x.MaViTri)] >= co ? " Lấy xong thì ô hết lô này, gọn chỗ." : "";
             var lyDo = l.HanDung is DateOnly h
-                ? $"Thứ tự lấy {i + 1}: hết hạn trước lấy trước (FEFO) — lô {l.MaVachLo} hạn {h:dd/MM/yyyy}, sớm nhất trong các lô đủ điều kiện " +
-                  $"của mặt hàng ({nhap}); lấy {x.SoLuong} tại ô {tenO} (ô có {co} khả dụng).{sach}{hanCon}"
-                : $"Thứ tự lấy {i + 1}: lô {l.MaVachLo} không có hạn dùng, nhập trước lấy trước ({nhap}); " +
-                  $"lấy {x.SoLuong} tại ô {tenO} (ô có {co} khả dụng).{sach}";
+                ? $"Thứ tự lấy {i + 1}: lấy {x.SoLuong} cái ở ô {tenO}, lô {l.MaVachLo}. Vì lô này hết hạn sớm nhất ({h:dd/MM/yyyy}) " +
+                  $"trong các lô còn dùng được, xuất trước để không bị quá hạn trong kho ({nhap}). Ô đang có {co} cái lấy được.{sach}{hanCon}"
+                : $"Thứ tự lấy {i + 1}: lấy {x.SoLuong} cái ở ô {tenO}, lô {l.MaVachLo}. Hàng không có hạn dùng nên lô nhập trước xuất trước ({nhap}). " +
+                  $"Ô đang có {co} cái lấy được.{sach}";
             return new ChiTietGoiYDto(bienThe[x.MaCTX], x.SoLuong, lyDo, x.MaLo, x.MaViTri);
         }).ToList();
         return (chiTiet, null);

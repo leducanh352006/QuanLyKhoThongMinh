@@ -54,7 +54,7 @@ public class PhieuXuatDuyetHuyTests
 
         var p = new PhieuXuat
         {
-            SoPhieu = "TAM" + Guid.NewGuid().ToString("N")[..12], LoaiPhieu = PhieuXuat.Khac, MaKho = MaKho, MaNguoiLap = maNguoiLap,
+            SoPhieu = "TAM" + Guid.NewGuid().ToString("N")[..12], LoaiPhieu = PhieuXuat.Khac, MaKho = MaKho, MaNguoiLap = maNguoiLap, DoiTuong = "Cửa hàng kiểm thử",
             ChiTiet = { new ChiTietPhieuXuat { MaBT = MaBT, SoLuong = soLuongDong } },
         };
         db.PhieuXuat.Add(p);

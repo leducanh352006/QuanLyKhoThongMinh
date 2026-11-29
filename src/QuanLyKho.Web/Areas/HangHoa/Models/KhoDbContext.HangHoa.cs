@@ -12,6 +12,9 @@ public partial class KhoDbContext
 
     public DbSet<SanPham> SanPham => Set<SanPham>();
 
+    /// <summary>Sản phẩm của từng nhà cung cấp; phiếu nhập lọc mặt hàng theo bảng này.</summary>
+    public DbSet<NhaCungCapSanPham> NhaCungCapSanPham => Set<NhaCungCapSanPham>();
+
     public DbSet<BienThe> BienThe => Set<BienThe>();
 
     public DbSet<LoHang> LoHang => Set<LoHang>();

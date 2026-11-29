@@ -231,7 +231,7 @@ public class GoiYG1ServiceTests
         Assert.Equal(maLoMuon, chiTiet[0].MaLo);
         Assert.Equal(maLoSom, chiTiet[1].MaLo);
         Assert.Contains("Thứ tự lấy 1", chiTiet[0].LyDo);
-        Assert.Contains("FEFO", chiTiet[0].LyDo);
+        Assert.Contains("hết hạn sớm nhất", chiTiet[0].LyDo);
         Assert.Contains("Thứ tự lấy 2", chiTiet[1].LyDo);
     });
 
@@ -249,7 +249,7 @@ public class GoiYG1ServiceTests
 
         Assert.Null(loi);
         var dong = Assert.Single(chiTiet);
-        Assert.DoesNotContain("FEFO", dong.LyDo);
+        Assert.DoesNotContain("hết hạn sớm nhất", dong.LyDo);
         Assert.Contains("không có hạn dùng", dong.LyDo);
     });
 }

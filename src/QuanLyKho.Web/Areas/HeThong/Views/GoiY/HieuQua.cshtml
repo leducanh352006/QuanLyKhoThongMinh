@@ -1,0 +1,61 @@
+@model List<QuanLyKho.Web.Areas.HeThong.Services.ThongKeGoiY>
+@{
+    static string PhanTram(double? x) => x is double v ? (v * 100).ToString("0.#") + " %" : "–";
+    static string Ten(string l) => l == "G1" ? "Gợi ý lấy hàng (xuất kho)" : "Gợi ý xếp hàng (nhập kho)";
+}
+
+<header class="trang-dau">
+    <h1>Hiệu quả gợi ý lấy hàng, xếp hàng</h1>
+    <p class="mota">
+        Tính từ mọi gợi ý đã tạo và quyết định của người dùng. Tỷ lệ giữ nguyên cao nghĩa là gợi ý sát thực tế;
+        gợi ý hay bị sửa thì cần chỉnh lại cách chấm điểm.
+    </p>
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Quay lại danh sách gợi ý</a>
+</header>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-warning">Chưa kết nối cơ sở dữ liệu nên chưa tính được.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th>Loại gợi ý</th>
+                    <th class="text-end">Đã tạo</th>
+                    <th class="text-end">Chờ duyệt</th>
+                    <th class="text-end">Giữ nguyên</th>
+                    <th class="text-end">Sửa rồi duyệt</th>
+                    <th class="text-end">Từ chối</th>
+                    <th class="text-end">Tỷ lệ giữ nguyên</th>
+                    <th class="text-end">Tỷ lệ được dùng</th>
+                    <th class="text-end">Dòng gốc còn giữ khi sửa</th>
+                    <th class="text-end">Số ô trung bình mỗi gợi ý</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <th scope="row">@Ten(t.Loai)</th>
+                        <td class="text-end so-bang">@t.Tong</td>
+                        <td class="text-end so-bang">@t.ChoDuyet</td>
+                        <td class="text-end so-bang">@t.GiuNguyen</td>
+                        <td class="text-end so-bang">@t.DaSua</td>
+                        <td class="text-end so-bang">@t.TuChoi</td>
+                        <td class="text-end so-bang">@PhanTram(t.TyLeGiuNguyen)</td>
+                        <td class="text-end so-bang">@PhanTram(t.TyLeChapNhan)</td>
+                        <td class="text-end so-bang">@PhanTram(t.TyLeDongGocGiuLai)</td>
+                        <td class="text-end so-bang">@(t.SoOTrungBinh is double s ? s.ToString("0.##") : "–")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted">
+        Tỷ lệ tính trên gợi ý đã xử lý (giữ nguyên, sửa rồi duyệt, từ chối). "Dòng gốc còn giữ khi sửa": trong các gợi ý bị sửa, phần dòng
+        hệ thống đề xuất vẫn được giữ đúng lô, ô, số lượng. Số ô trung bình tính trên bản được duyệt; với gợi ý lấy hàng là số ô thủ kho phải đi qua.
+    </p>
+}

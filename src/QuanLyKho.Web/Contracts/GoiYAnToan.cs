@@ -8,7 +8,7 @@ namespace QuanLyKho.Web.Contracts;
 /// </summary>
 public static class GoiYAnToan
 {
-    public const string ThongBaoMacDinh = "Gợi ý AI tạm thời không dùng được. Bạn vẫn làm tay được toàn bộ quy trình.";
+    public const string ThongBaoMacDinh = "Chức năng gợi ý tạm thời không dùng được. Bạn vẫn làm tay được toàn bộ quy trình.";
 
     public static readonly TimeSpan ThoiGianToiDaMacDinh = TimeSpan.FromSeconds(10);
 
@@ -32,7 +32,7 @@ public static class GoiYAnToan
         }
         catch (OperationCanceledException)
         {
-            return KetQua<T>.Loi("Gợi ý AI quá thời gian chờ. Bạn vẫn làm tay được toàn bộ quy trình.", MaLoiDichVu.AiKhongDung);
+            return KetQua<T>.Loi("Tính gợi ý quá thời gian chờ. Bạn vẫn làm tay được toàn bộ quy trình.", MaLoiDichVu.AiKhongDung);
         }
         catch (Exception)
         {

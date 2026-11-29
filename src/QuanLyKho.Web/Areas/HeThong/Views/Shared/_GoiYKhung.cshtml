@@ -33,7 +33,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
                 <h3 id="@(id)Tieu" class="h6 mb-1">
-                    <span class="badge text-bg-secondary">Gợi ý AI</span>
+                    <span class="badge text-bg-secondary">@g.Loai</span>
                     <a asp-area="HeThong" asp-controller="GoiY" asp-action="ChiTiet" asp-route-id="@g.MaGoiY">#@g.MaGoiY</a>
                     @QuyTacGoiY.Ten(g.Loai)
                 </h3>
@@ -50,7 +50,7 @@
 
         <div class="bang-cuon mt-2">
             <table class="table table-sm align-middle mb-2">
-                <caption class="visually-hidden">Các dòng đề xuất @(g.TrangThai == TrangThaiGoiY.DaSuaVaDuyet ? "đã được người duyệt sửa" : "của AI")</caption>
+                <caption class="visually-hidden">Các dòng đề xuất @(g.TrangThai == TrangThaiGoiY.DaSuaVaDuyet ? "đã được người duyệt sửa" : "của hệ thống")</caption>
                 <thead><tr><th scope="col">Hàng, vị trí</th><th scope="col" class="text-end">Số lượng</th><th scope="col">Lý do và số liệu căn cứ</th></tr></thead>
                 <tbody>
                     @foreach (var c in g.ChiTiet)
@@ -63,7 +63,7 @@
 
         @if (Model.ChiTietGoc is { Count: > 0 } goc && g.TrangThai == TrangThaiGoiY.DaSuaVaDuyet)
         {
-            <h4 class="h6">Đề xuất gốc của AI (trước khi sửa)</h4>
+            <h4 class="h6">Đề xuất gốc của hệ thống (trước khi sửa)</h4>
             <div class="bang-cuon">
                 <table class="table table-sm align-middle text-secondary">
                     <thead><tr><th scope="col">Hàng, vị trí</th><th scope="col" class="text-end">Số lượng</th><th scope="col">Lý do</th></tr></thead>

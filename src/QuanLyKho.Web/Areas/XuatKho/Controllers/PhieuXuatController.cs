@@ -138,8 +138,13 @@ public class PhieuXuatController(
     /// khi phiếu đã có một gợi ý G1 Chờ duyệt, để khung duyệt không hiện nhiều gợi ý chồng nhau cho cùng một phiếu.
     /// </summary>
     [HttpPost, ValidateAntiForgeryToken, CanQuyen(LoaiChungTu.XK, QuyenThaoTac.Sua)]
-    public async Task<IActionResult> TaoGoiY(int id)
+    public async Task<IActionResult> TaoGoiY(int id, int? hanCon)
     {
+        if (hanCon is < 0 or > 3650)
+        {
+            TempData["Loi"] = "Hạn dùng còn lại tối thiểu phải từ 0 đến 3650 ngày.";
+            return RedirectToAction(nameof(Sua), new { id });
+        }
         var p = await Db.PhieuXuat.Include(x => x.ChiTiet).FirstOrDefaultAsync(x => x.MaPX == id);
         if (p is null) return NotFound();
 
@@ -154,7 +159,7 @@ public class PhieuXuatController(
             return RedirectToAction(nameof(Sua), new { id });
         }
 
-        var (chiTiet, loiPhanBo) = await goiYG1.TaoDeXuat(p);
+        var (chiTiet, loiPhanBo) = await goiYG1.TaoDeXuat(p, hanConToiThieu: hanCon ?? 0);
         if (loiPhanBo is not null)
         {
             TempData["Loi"] = loiPhanBo;

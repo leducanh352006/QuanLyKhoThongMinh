@@ -38,7 +38,7 @@
 {
     <form method="post" asp-action="TaoGoiY" asp-route-id="@Model.MaPN" class="mb-3">
         <button type="submit" class="btn btn-outline-primary">Gợi ý ô để xếp hàng</button>
-        <span class="text-body-secondary">AI chỉ đề xuất, thủ kho duyệt rồi mới có lệnh xếp; vẫn lập lệnh tay được.</span>
+        <span class="text-body-secondary">Hệ thống chỉ đề xuất, thủ kho duyệt rồi mới có lệnh xếp; vẫn lập lệnh tay được.</span>
     </form>
 }
 @await Component.InvokeAsync("DuyetGoiY", new { loai = LoaiGoiY.G2, maPN = Model.MaPN })

@@ -140,7 +140,7 @@ public static class HeThongModule
 
             var moiTruong = sp.GetService<IHostEnvironment>();
             if (moiTruong is null || moiTruong.IsDevelopment()) return sp.GetRequiredService<BoNhoGoiYStore>();
-            throw new InvalidOperationException("Chưa cấu hình ConnectionStrings:KhoDb nên không có nơi lưu gợi ý AI. Xem README, mục \"Chạy lần đầu\".");
+            throw new InvalidOperationException("Chưa cấu hình ConnectionStrings:KhoDb nên không có nơi lưu gợi ý lấy hàng, xếp hàng. Xem README, mục \"Chạy lần đầu\".");
         });
         services.AddScoped<GoiYService>();
         services.AddScoped<IGoiYService>(sp => sp.GetRequiredService<GoiYService>());

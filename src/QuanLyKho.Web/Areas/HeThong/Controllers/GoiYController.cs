@@ -44,7 +44,7 @@ public class GoiYController(
 {
     public async Task<IActionResult> Index(string? loai, string? trangThai, CancellationToken ct)
     {
-        ViewData["Title"] = "Gợi ý AI";
+        ViewData["Title"] = "Gợi ý lấy hàng, xếp hàng";
         LoaiGoiY? loc = Enum.TryParse<LoaiGoiY>(loai, out var l) && Enum.IsDefined(l) ? l : null;
         TrangThaiGoiY? tt = trangThai switch { "daxuly" => null, _ => TrangThaiGoiY.ChoDuyet };
 
@@ -69,6 +69,13 @@ public class GoiYController(
             model.ThaoTacMau = thaoTacMau.TatCa().Where(t => daDuyet.Contains(t.MaGoiY)).ToList();
         }
         return View(model);
+    }
+
+    /// <summary>Hiệu quả gợi ý: tỷ lệ giữ nguyên, sửa, từ chối và số ô trung bình, tính từ các gợi ý đã lưu.</summary>
+    public async Task<IActionResult> HieuQua([FromServices] QuanLyKho.Web.Data.KhoDbContext? db, CancellationToken ct)
+    {
+        ViewData["Title"] = "Hiệu quả gợi ý lấy hàng, xếp hàng";
+        return View(db is null ? new List<ThongKeGoiY>() : await HieuQuaGoiY.TinhAsync(db, ct));
     }
 
     public async Task<IActionResult> ChiTiet(int id, CancellationToken ct)

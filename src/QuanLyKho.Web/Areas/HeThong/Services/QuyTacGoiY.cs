@@ -60,8 +60,8 @@ public static class QuyTacGoiY
     /// <summary>Tên bài toán hiển thị (Bảng 1.3): G1 lấy hàng, G2 xếp hàng.</summary>
     public static string Ten(LoaiGoiY loai) => loai switch
     {
-        LoaiGoiY.G1 => "Lấy hàng từ lô, ô nào",
-        LoaiGoiY.G2 => "Xếp hàng nhập vào ô nào",
+        LoaiGoiY.G1 => "Gợi ý lấy hàng",
+        LoaiGoiY.G2 => "Gợi ý xếp hàng",
         _ => loai.ToString(),
     };
 }

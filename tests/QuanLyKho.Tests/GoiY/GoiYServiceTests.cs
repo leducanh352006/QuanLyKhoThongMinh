@@ -108,7 +108,7 @@ public class GoiYServiceTests
         Assert.NotNull(g.ThoiGianDuyetUtc);
         Assert.Equal(77, g.ThamChieu.MaPX);
         Assert.Empty(await e.DichVu.DanhSachChoDuyet());
-        Assert.Contains(e.NhatKy.Dong, d => d.HanhDong == "Duyệt gợi ý AI" && d.ChiTiet!.Contains($"G1 #{ma}"));
+        Assert.Contains(e.NhatKy.Dong, d => d.HanhDong == "Duyệt gợi ý" && d.ChiTiet!.Contains($"G1 #{ma}"));
 
         // Đã xử lý thì không xử lý lại, handler không chạy lần hai.
         Assert.Equal(MaLoiDichVu.SaiTrangThai, (await e.DichVu.Duyet(ma, MoiTruongGoiYThu.QuanLyKho)).MaLoi);
@@ -145,7 +145,7 @@ public class GoiYServiceTests
         Assert.Equal(9, g.ThamChieu.MaPX);
         Assert.Equal(7, Assert.Single(g.ChiTiet).SoLuong);
         Assert.Equal(20, Assert.Single(await e.DichVu.LayChiTietGoc(ma)).SoLuong);
-        Assert.Contains(e.NhatKy.Dong, d => d.HanhDong == "Sửa và duyệt gợi ý AI");
+        Assert.Contains(e.NhatKy.Dong, d => d.HanhDong == "Sửa và duyệt gợi ý");
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class GoiYServiceTests
         Assert.Equal(TrangThaiGoiY.TuChoi, g.TrangThai);
         Assert.Equal(MoiTruongGoiYThu.QuanLyKho, g.MaNguoiDuyet);
         Assert.Equal(new ThamChieuGoiY(MaPX: 1), g.ThamChieu);
-        Assert.Contains(e.NhatKy.Dong, d => d.HanhDong == "Từ chối gợi ý AI" && d.ChiTiet == $"G1 #{ma}: Hàng sắp ngừng kinh doanh");
+        Assert.Contains(e.NhatKy.Dong, d => d.HanhDong == "Từ chối gợi ý" && d.ChiTiet == $"G1 #{ma}: Hàng sắp ngừng kinh doanh");
         Assert.False((await e.DichVu.TuChoi(await e.Tao(LoaiGoiY.G1), MoiTruongGoiYThu.QuanLyKho, new string('x', 501))).ThanhCong);
     }
 

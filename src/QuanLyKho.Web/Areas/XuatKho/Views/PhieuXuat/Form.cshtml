@@ -117,7 +117,12 @@
             {
                 @if (coApDungG1)
                 {
-                    <button type="submit" class="btn btn-outline-success" form="formGoiY">Gợi ý lô, ô để lấy hàng</button>
+                    <span class="input-group w-auto">
+                        <label class="input-group-text" for="hanCon" title="Chỉ gợi ý lô còn hạn dùng ít nhất chừng này ngày; để trống nếu bên mua không yêu cầu">Hạn còn ít nhất</label>
+                        <input class="form-control" style="max-width:6rem" type="number" min="0" max="3650" id="hanCon" name="hanCon" form="formGoiY" placeholder="0" />
+                        <span class="input-group-text">ngày</span>
+                        <button type="submit" class="btn btn-outline-success" form="formGoiY">Gợi ý lô, ô để lấy hàng</button>
+                    </span>
                 }
                 <button type="submit" class="btn btn-success" form="formDuyet"
                         onclick="return confirm('Duyệt phiếu? Sau khi duyệt sẽ không sửa được nữa. Thay đổi chưa lưu sẽ mất.');">Duyệt phiếu</button>
@@ -147,7 +152,6 @@
 
 @if (!laMoi && coApDungG1)
 {
-    <h2 class="h5 mt-4">Gợi ý lô, ô cần lấy</h2>
     @await Component.InvokeAsync("DuyetGoiY", new { loai = QuanLyKho.Web.Contracts.LoaiGoiY.G1, maPX = Model.MaPX })
 }
 

@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -45,16 +45,100 @@ jobs:
           Database__MigrateOnStartup: "true"
           Database__SeedOnStartup: "true"
           Auth__SeedPassword: "CiDemo2026"
-          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_ENVIRONMENT: Production
         run: |
           dotnet run -c Release --no-build --project src/QuanLyKho.Web --no-launch-profile --urls http://localhost:5199 > app.log 2>&1 &
-          for i in $(seq 1 60); do grep -q "Now listening" app.log && break; sleep 2; done
-          cat app.log | grep -E "seeder|migration|fail" || true
-          grep -q "Now listening" app.log
-          kill %1 || true
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            status=$(curl --silent --max-time 12 --output /dev/null --write-out '%{http_code}' http://localhost:5199/healthz) || status=000
+            if [[ "$status" == 200 ]]; then exit 0; fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then break; fi
+            sleep 2
+          done
+          cat app.log
+          exit 1
 
       - name: Kiểm thử trên SQL Server
         env:
           QLK_TEST_DB: ${{ env.KET_NOI }}
           KHO_TEST_CONN: ${{ env.KET_NOI }}
         run: dotnet test -c Release --no-build -- xUnit.ParallelizeTestCollections=false
+
+      - name: Đóng gói ứng dụng
+        run: |
+          dotnet publish src/QuanLyKho.Web -c Release --no-build -o "$RUNNER_TEMP/quanlykho"
+          python3 -c 'import shutil, sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[1])' "$RUNNER_TEMP/quanlykho"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quanlykho
+          path: ${{ runner.temp }}/quanlykho.zip
+          if-no-files-found: error
+
+  publish-image:
+    needs: build-test
+    if: github.repository == 'leducanh352006/QuanLyKhoThongMinh' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.SWMS_SSH_HOST != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: quanlykho
+
+      - name: Xuất image từ gói đã kiểm thử
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image=ghcr.io/leducanh352006/quanlykho-thong-minh
+          context=$(mktemp -d "$RUNNER_TEMP/swms-image.XXXXXX")
+          unzip -q quanlykho.zip -d "$context/publish"
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -f deploy/Dockerfile -t "$image:$GITHUB_SHA" "$context"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$GITHUB_SHA"
+          digest_ref=$(docker image inspect "$image:$GITHUB_SHA" --format '{{index .RepoDigests 0}}')
+          printf 'image=%s\n' "$digest_ref" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: publish-image
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://swms.atlasplatform12.tech
+    concurrency:
+      group: quanlykho-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Triển khai image trên VPS
+        env:
+          DEPLOY_HOST: ${{ vars.SWMS_SSH_HOST }}
+          DEPLOY_KEY: ${{ secrets.SWMS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SWMS_SSH_KNOWN_HOSTS }}
+          IMAGE: ${{ needs.publish-image.outputs.image }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          test -n "$DEPLOY_KEY"
+          test -n "$KNOWN_HOSTS"
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/swms-key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/swms-known-hosts"
+          printf '%s\n' "$GH_TOKEN" | ssh -T -i "$RUNNER_TEMP/swms-key" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/swms-known-hosts" \
+            "swms-deploy@$DEPLOY_HOST" "deploy $IMAGE $GITHUB_ACTOR"
+
+      - name: Kiểm tra HTTPS công khai
+        run: |
+          status=$(curl -sS --proto '=https' --max-time 15 -o /dev/null -w '%{http_code}' https://swms.atlasplatform12.tech/healthz)
+          test "$status" = 200

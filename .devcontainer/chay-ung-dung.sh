@@ -6,6 +6,11 @@
 #     để ai đã tắt Public sau khi demo thì cổng vẫn tắt.
 cd "$(dirname "$0")/.."
 
+# Giờ Việt Nam: CSDL lưu giờ UTC, ứng dụng đổi ra giờ địa phương của máy chủ khi hiển thị và khi lọc theo ngày.
+# Codespaces mặc định chạy giờ UTC nên mọi giờ hiện ra chậm 7 tiếng; đặt múi giờ ở đây để có hiệu lực ngay
+# cả với codespace cũ (biến TZ trong docker-compose.yml chỉ áp dụng sau khi dựng lại container).
+export TZ="${TZ:-Asia/Ho_Chi_Minh}"
+
 # Hai lệnh postStart và postAttach có thể chạy cùng lúc: khóa để chỉ một lệnh cập nhật và khởi động ứng dụng.
 exec 9> /tmp/quanlykho.lock
 flock 9
@@ -42,8 +47,16 @@ cap_nhat 2>&1 | sed "s/^/[$(date '+%H:%M:%S')] /" | tee -a /tmp/quanlykho-capnha
 sau=$(git rev-parse HEAD 2> /dev/null)
 
 # ---- 2. Chạy ứng dụng ----
-if [ "$truoc" != "$sau" ] && pgrep -f '[Q]uanLyKho.Web' > /dev/null; then
-  echo "Code đã đổi: dừng ứng dụng cũ để chạy bản mới." | tee -a /tmp/quanlykho-capnhat.log
+# Ứng dụng đang chạy mà chưa có đúng múi giờ (khởi động bởi bản script cũ) cũng phải chạy lại.
+sai_mui_gio() {
+  local p
+  for p in $(pgrep -f '[Q]uanLyKho.Web'); do
+    tr '\0' '\n' < "/proc/$p/environ" 2> /dev/null | grep -qx "TZ=$TZ" || return 0
+  done
+  return 1
+}
+if pgrep -f '[Q]uanLyKho.Web' > /dev/null && { [ "$truoc" != "$sau" ] || sai_mui_gio; }; then
+  echo "Code đã đổi hoặc ứng dụng chưa chạy giờ $TZ: dừng ứng dụng cũ để chạy lại." | tee -a /tmp/quanlykho-capnhat.log
   pkill -f '[Q]uanLyKho.Web'
   for i in $(seq 1 20); do pgrep -f '[Q]uanLyKho.Web' > /dev/null || break; sleep 1; done
 fi

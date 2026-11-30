@@ -148,7 +148,7 @@ public sealed class GoiYG1Service(TimeProvider gio, KhoDbContext? db = null) : I
             var l = lo[x.MaLo];
             var tenO = viTri[x.MaViTri].MaVachO ?? $"#{x.MaViTri}";
             // Lời thường cho người lấy hàng: lấy gì, ở đâu, vì sao lô này trước (không dùng thuật ngữ FEFO/FIFO).
-            var nhap = ngayNhap.TryGetValue(x.MaLo, out var n) ? $"nhập kho ngày {n.AddHours(7):dd/MM/yyyy}" : "chưa rõ ngày nhập nên xếp theo mã lô";
+            var nhap = ngayNhap.TryGetValue(x.MaLo, out var n) ? $"nhập kho ngày {TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(n, DateTimeKind.Utc), TimeZoneInfo.Local):dd/MM/yyyy}" : "chưa rõ ngày nhập nên xếp theo mã lô";
             var co = khaDung.GetValueOrDefault((x.MaLo, x.MaViTri));
             var sach = layTaiO[(x.MaLo, x.MaViTri)] >= co ? " Lấy xong thì ô hết lô này, gọn chỗ." : "";
             var lyDo = l.HanDung is DateOnly h

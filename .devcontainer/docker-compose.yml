@@ -11,6 +11,8 @@ services:
       Auth__SeedPassword: "Thu12345"
       Database__MigrateOnStartup: "true"
       Database__SeedOnStartup: "true"
+      # Giờ Việt Nam cho ứng dụng và terminal (mặc định của container là UTC, giờ hiện ra sẽ chậm 7 tiếng)
+      TZ: "Asia/Ho_Chi_Minh"
       # Codespaces nhận HTTPS ở cổng chuyển tiếp rồi gửi HTTP vào ứng dụng
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
     depends_on:

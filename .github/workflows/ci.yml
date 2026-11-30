@@ -100,13 +100,13 @@ jobs:
           image=ghcr.io/leducanh352006/quanlykho-thong-minh
           context=$(mktemp -d "$RUNNER_TEMP/swms-image.XXXXXX")
           unzip -q quanlykho.zip -d "$context/publish"
-          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --push --platform linux/amd64 --metadata-file "$RUNNER_TEMP/swms-build.json" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -f deploy/Dockerfile -t "$image:$GITHUB_SHA" "$context"
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "$image:$GITHUB_SHA"
-          digest_ref=$(docker image inspect "$image:$GITHUB_SHA" --format '{{index .RepoDigests 0}}')
-          printf 'image=%s\n' "$digest_ref" >> "$GITHUB_OUTPUT"
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/swms-build.json")
+          printf 'image=%s@%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: publish-image

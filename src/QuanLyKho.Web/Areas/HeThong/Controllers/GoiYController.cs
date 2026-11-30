@@ -39,7 +39,7 @@ public sealed class GoiYDanhSachViewModel
 [Area("HeThong")]
 [Authorize(Roles = VaiTroTen.QuanTriVien + "," + VaiTroTen.QuanLyKho + "," + VaiTroTen.ThuKho)]
 public class GoiYController(
-    IGoiYService goiY, IGoiYQuanLy quanLy, INguoiDungHienTai hienTai, IWebHostEnvironment env,
+    IGoiYService goiY, IGoiYQuanLy quanLy, INguoiDungHienTai hienTai, QuanLyKho.Web.Infrastructure.CongCuThu congCuThu,
     ThaoTacMauStore thaoTacMau, GoiYMauService mau) : Controller
 {
     public async Task<IActionResult> Index(string? loai, string? trangThai, CancellationToken ct)
@@ -59,7 +59,7 @@ public class GoiYController(
             TrangThai = tt is null ? "daxuly" : "cho",
             LoaiDuocXuLy = QuyTacGoiY.LoaiDuocDuyet(vaiTro),
             GoiY = ds.Select(g => new GoiYKhungViewModel(g, QuyTacGoiY.DuocDuyet(g.Loai, vaiTro), quanLy.CoXuLy(g.Loai), quayLai)).ToList(),
-            LaPhatTrien = env.IsDevelopment(),
+            LaPhatTrien = congCuThu.Bat,
         };
         if (model.LaPhatTrien)
         {
@@ -114,12 +114,12 @@ public class GoiYController(
         return Ve(await goiY.TuChoi(id, nguoi.MaND, lyDo, ct), quayLai);
     }
 
-    /// <summary>Tạo gợi ý mẫu để thử khung (chỉ Development).</summary>
+    /// <summary>Tạo gợi ý mẫu để thử khung (chỉ khi bật công cụ thử, xem <see cref="QuanLyKho.Web.Infrastructure.CongCuThu"/>).</summary>
     [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Roles = VaiTroTen.QuanTriVien + "," + VaiTroTen.QuanLyKho)]
     public async Task<IActionResult> TaoMau(int? maPN, bool aiLoi, CancellationToken ct)
     {
-        if (!env.IsDevelopment()) return NotFound();
+        if (!congCuThu.Bat) return NotFound();
         return Ve(aiLoi ? await mau.TaoMauAiLoi(ct) : await mau.TaoMau(maPN is > 0 ? maPN : null, ct), null);
     }
 

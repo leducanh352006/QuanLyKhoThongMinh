@@ -130,7 +130,7 @@ Nạp lúc seed, chỉ thêm dòng còn thiếu, **không đè** quyền quản 
 
 ```
 Areas/HeThong/
-  Controllers/   TaiKhoan (đăng nhập), NguoiDung, PhanQuyen, TrangChu, ThuNghiem (chỉ Development)
+  Controllers/   TaiKhoan (đăng nhập), NguoiDung, PhanQuyen, TrangChu, ThuNghiem (chỉ Development, bật CongCuThu:Bat)
   Models/        Entity + cấu hình EF (VaiTro, PhanQuyen, NguoiDung), DbSet, ViewModel
   Services/      MatKhauService, TaiKhoanService, PhanQuyenService, NguoiDungQuanLyService,
                  IHeThongStore (EfHeThongStore, BoNhoHeThongStore), HeThongSeeder,
@@ -240,7 +240,7 @@ Báo cáo: Bảng 2.26 (NhatKyThaoTac, TepDinhKem), Bảng 2.3 dòng 7.
   `@await Component.InvokeAsync("DinhKem", new { loai = LoaiChungTu.NK, maCT = Model.MaPN })`.
   Xem danh sách cần quyền Xem, đính kèm cần quyền Thêm hoặc Sửa trên loại chứng từ đó (kiểm ở máy chủ); mỗi lần đính kèm ghi nhật ký "Đính kèm tệp".
 - Tệp lưu ngoài `wwwroot` và ngoài git, tại `App_Data/dinh-kem` (đổi bằng `Storage:TepDinhKem`); tên lưu là GUID nên không trùng hay thoát thư mục; chỉ nhận pdf, ảnh, txt, csv, doc(x), xls(x), tối đa 10 MB; tải về luôn là tệp đính kèm (`nosniff`).
-- Trang thử (chỉ Development): `/HeThong/ThuNghiem/DinhKem?loai=NK&maCT=1`.
+- Trang thử (chỉ Development, bật `CongCuThu:Bat=true`): `/HeThong/ThuNghiem/DinhKem?loai=NK&maCT=1`.
 
 ## Giới hạn đã biết
 
@@ -265,7 +265,7 @@ Báo cáo: mục 1.1.5, 1.2.4 (vòng đời gợi ý), Bảng 1.3 (bài toán G1
 - **Giao diện**:
   - Màn hình **Gợi ý AI** (`/HeThong/GoiY`): lọc theo loại và trạng thái; trang chi tiết so dòng gốc với dòng đã sửa.
   - Thành phần dùng chung `DuyetGoiY` để nhóm khác nhúng vào phiếu: `@await Component.InvokeAsync("DuyetGoiY", new { loai = LoaiGoiY.G1, maPX = Model.MaPX })`.
-- **Bản gợi ý giả** (chỉ Development):
+- **Bản gợi ý giả** (chỉ Development và phải bật `CongCuThu:Bat=true`, mặc định tắt để demo không lẫn công cụ thử):
   - Nút "Tạo gợi ý mẫu" tạo G1 (và G2 nếu nhập mã phiếu nhập) từ dữ liệu mẫu chung, số liệu khớp công thức của báo cáo.
   - Handler mẫu ghi lại "thao tác" để xem duyệt sinh đúng thao tác; handler mẫu luôn nhường handler thật.
   - Nút "Giả lập AI lỗi" để xem đường lui.

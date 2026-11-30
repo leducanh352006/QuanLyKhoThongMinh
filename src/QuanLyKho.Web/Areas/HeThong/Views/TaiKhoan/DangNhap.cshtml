@@ -1,6 +1,6 @@
 @model DangNhapViewModel
 @using QuanLyKho.Web.Areas.HeThong.Models
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@inject QuanLyKho.Web.Infrastructure.CongCuThu CongCuThu
 
 <div class="khung-dang-nhap-ngoai">
     <section class="the-dang-nhap" aria-labelledby="tieuDeDangNhap">
@@ -33,7 +33,7 @@
             <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Đăng nhập</button>
         </form>
 
-        @if (Env.IsDevelopment())
+        @if (CongCuThu.Bat)
         {
             <footer class="the-dang-nhap-chan small text-muted">
                 Tài khoản mẫu: <code>quantri</code> · <code>quanlykho</code> · <code>thukho</code> · <code>nhanvienbh</code>

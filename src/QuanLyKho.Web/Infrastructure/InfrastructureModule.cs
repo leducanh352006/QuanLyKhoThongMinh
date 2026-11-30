@@ -10,6 +10,7 @@ public static class InfrastructureModule
     {
         services.AddHttpContextAccessor();
         services.AddScoped<IMenuService, MenuService>();
+        services.AddSingleton<CongCuThu>();   // công cụ của nhóm phát triển, mặc định tắt
         services.AddScoped<INguoiDungHienTai, DevNguoiDungHienTai>();   // việc Đăng nhập sẽ đăng ký bản thật đè lên
         return services;
     }

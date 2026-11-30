@@ -12,7 +12,8 @@ public class HomeController(
     INguoiDungHienTai nguoiDungHienTai,
     IMenuService menu,
     IDatabaseStatusService csdl,
-    IWebHostEnvironment env) : Controller
+    IWebHostEnvironment env,
+    QuanLyKho.Web.Infrastructure.CongCuThu congCuThu) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -31,7 +32,7 @@ public class HomeController(
             menu.LayMenu(nguoiDung?.TenVaiTro),
             await csdl.KiemTraAsync(ct),
             env.EnvironmentName,
-            env.IsDevelopment(),
+            congCuThu.Bat,   // môi trường, dữ liệu mẫu, khung "Dành cho nhóm phát triển": chỉ khi bật công cụ thử
             mau);
 
         ViewData["Title"] = "Trang chủ";

@@ -167,7 +167,7 @@ Mọi màn hình quét mã dùng chung một thành phần (Bảng 1.6 dòng 6):
 }
 ```
 
-Ô nhập tự lấy focus; Enter thêm một dòng rồi xóa ô và trả focus. Máy quét mã vạch hoặc ứng dụng quét trên điện thoại gõ mã và gửi Enter là dùng được ngay. Nút "Quét bằng camera" chỉ hiện khi trình duyệt hỗ trợ `BarcodeDetector` và trang mở bằng HTTPS (hoặc localhost). Trang thử: liên kết ở trang chủ (Development), hoặc `/HeThong/ThuNghiem/QuetMa`.
+Ô nhập tự lấy focus; Enter thêm một dòng rồi xóa ô và trả focus. Máy quét mã vạch hoặc ứng dụng quét trên điện thoại gõ mã và gửi Enter là dùng được ngay. Nút "Quét bằng camera" chỉ hiện khi trình duyệt hỗ trợ `BarcodeDetector` và trang mở bằng HTTPS (hoặc localhost). Trang thử: `/HeThong/ThuNghiem/QuetMa`, chỉ mở khi chạy Development kèm `--CongCuThu:Bat=true` (mặc định tắt để demo chỉ thấy chức năng nghiệp vụ).
 
 ## Kiểm thử
 

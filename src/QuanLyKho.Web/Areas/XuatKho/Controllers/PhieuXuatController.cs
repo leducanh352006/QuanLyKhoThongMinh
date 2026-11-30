@@ -225,10 +225,28 @@ public class PhieuXuatController(
 
     private async Task<IActionResult> Luu(PhieuXuat p)
     {
-        // Trả lại hàng mua: hàng đi về nhà cung cấp của phiếu nhập gốc, máy chủ tự ghi nơi nhận thay vì tin ô nhập.
-        if (p.LoaiPhieu == PhieuXuat.TraLaiHangMua && p.MaPNGoc is int goc)
-            p.DoiTuong = await Db.PhieuNhap.Where(n => n.MaPN == goc).Join(Db.NhaCungCap, n => n.MaNCC, c => c.MaNCC, (n, c) => c.TenNCC)
-                .FirstOrDefaultAsync() ?? p.DoiTuong;
+        if (p.LoaiPhieu == PhieuXuat.TraLaiHangMua)
+        {
+            // Người dùng chỉ chọn mặt hàng: máy chủ tự chọn phiếu nhập gốc còn hàng không đạt của các mặt hàng đó (trình duyệt
+            // đã chọn sẵn, đây là chốt chặn khi không chạy JavaScript hoặc người dùng xóa lựa chọn).
+            if (p.MaPNGoc is null && p.ChiTiet.Any(d => d.MaBT > 0))
+            {
+                p.MaPNGoc = ChonPhieuNhapGoc(await LayHangTraDuoc(Db, p.MaPX), p.ChiTiet.Select(d => d.MaBT));
+                if (p.MaPNGoc is null)
+                {
+                    ViewData["Loi"] = "Các mặt hàng đã chọn không còn hàng không đạt nào chờ trả nhà cung cấp, nên chưa lập được phiếu trả.";
+                    return await HienForm(p);
+                }
+            }
+            // Hàng đi về nhà cung cấp của phiếu nhập gốc và đang nằm ở khu tiếp nhận của kho đã nhập phiếu đó:
+            // máy chủ tự ghi nơi nhận và kho xuất thay vì tin ô nhập.
+            if (p.MaPNGoc is int goc && await Db.PhieuNhap.Where(n => n.MaPN == goc)
+                    .Select(n => new { n.MaKho, TenNCC = n.NhaCungCap != null ? n.NhaCungCap.TenNCC : null }).FirstOrDefaultAsync() is { } pn)
+            {
+                p.MaKho = pn.MaKho;
+                p.DoiTuong = pn.TenNCC ?? p.DoiTuong;
+            }
+        }
         // Trả lại hàng mua lấy hàng không đạt từ khu tiếp nhận (Bảng 2.4 dòng 7): kiểm theo số chưa trả hết của phiếu nhập gốc,
         // không xét tồn khả dụng (hàng ở đó vốn đã bị loại khỏi tồn khả dụng, xem KiemTraTonKhaDung).
         var loi = p.KiemTra() ?? await KiemTraDanhMuc(p)
@@ -409,11 +427,67 @@ public class PhieuXuatController(
         ViewBag.BienThe = await Db.BienThe.Join(Db.SanPham, b => b.MaSP, s => s.MaSP,
                 (b, s) => new { b.MaBT, Ten = s.TenSP + " (" + b.ThuocTinh + ") - " + b.MaVach })
             .OrderBy(x => x.Ten).ToDictionaryAsync(x => x.MaBT, x => x.Ten);
-        ViewBag.PhieuNhap = await Db.PhieuNhap.Where(n => n.TrangThai != PhieuNhap.Nhap)
-            .OrderByDescending(n => n.MaPN).Take(200).ToDictionaryAsync(n => n.MaPN, n => n.SoPhieu);
+        // Trả lại hàng mua: chỉ liệt kê phiếu nhập còn hàng không đạt chưa trả (cộng phiếu gốc đang dùng của chính phiếu này),
+        // kèm nhà cung cấp và kho để form tự điền nơi nhận, kho xuất khi chọn mặt hàng.
+        var hangTra = await LayHangTraDuoc(Db, p.MaPX);
+        ViewBag.HangTra = hangTra;
+        var maPN = hangTra.Select(h => h.MaPN).Append(p.MaPNGoc ?? 0).Distinct().ToList();
+        ViewBag.PhieuNhap = (await Db.PhieuNhap.Where(n => maPN.Contains(n.MaPN)).OrderByDescending(n => n.MaPN)
+                .Select(n => new { n.MaPN, n.SoPhieu, n.MaKho, TenNCC = n.NhaCungCap != null ? n.NhaCungCap.TenNCC : "" }).ToListAsync())
+            .Select(n => new PhieuNhapTra(n.MaPN, n.SoPhieu, n.TenNCC, n.MaKho)).ToList();
         // Nơi nhận đã dùng ở các phiếu trước để gợi ý, giúp cùng một khách hàng luôn ghi cùng một tên (dễ lọc, dễ truy).
         ViewBag.NoiNhanCu = await Db.PhieuXuat.Where(x => x.DoiTuong != null && x.LoaiPhieu == PhieuXuat.Khac)
             .GroupBy(x => x.DoiTuong!).OrderByDescending(g => g.Max(x => x.MaPX)).Select(g => g.Key).Take(100).ToListAsync();
         return View("Form", p);
+    }
+
+    // ---- Trả lại hàng mua: tự chọn phiếu nhập gốc theo mặt hàng ----
+
+    /// <summary>Phiếu nhập có thể làm phiếu gốc khi trả lại hàng mua, hiện trong ô chọn kèm nhà cung cấp và kho.</summary>
+    public sealed record PhieuNhapTra(int MaPN, string SoPhieu, string TenNCC, int MaKho);
+
+    /// <summary>Một mặt hàng còn trả được theo một phiếu nhập: số không đạt (SLThucNhan - SLDat) trừ phần đã trả ở phiếu khác.</summary>
+    public sealed record HangTraDuoc(int MaPN, int MaBT, int ConLai);
+
+    /// <summary>
+    /// Hàng không đạt còn chờ trả nhà cung cấp, theo từng phiếu nhập và mặt hàng (cùng cách tính với <see cref="KiemTraTraHang"/>):
+    /// chỉ phiếu nhập đã qua nháp, chưa hủy, có nhà cung cấp; bỏ qua phần đã nằm trên phiếu trả chưa hủy khác ngoài <paramref name="maPXBoQua"/>.
+    /// </summary>
+    public static async Task<List<HangTraDuoc>> LayHangTraDuoc(KhoDbContext db, int maPXBoQua = 0)
+    {
+        var khongDat = await (
+            from d in db.ChiTietPhieuNhap
+            join n in db.PhieuNhap on d.MaPN equals n.MaPN
+            where n.TrangThai != PhieuNhap.Nhap && n.TrangThai != PhieuNhap.DaHuy && n.MaNCC != null
+            group d by new { d.MaPN, d.MaBT } into g
+            select new { g.Key.MaPN, g.Key.MaBT, SoLuong = g.Sum(d => (d.SLThucNhan ?? 0) - (d.SLDat ?? 0)) }
+        ).Where(x => x.SoLuong > 0).ToListAsync();
+        if (khongDat.Count == 0) return [];
+
+        var daTra = await (
+            from d in db.ChiTietPhieuXuat
+            join x in db.PhieuXuat on d.MaPX equals x.MaPX
+            where x.MaPX != maPXBoQua && x.MaPNGoc != null && x.LoaiPhieu == PhieuXuat.TraLaiHangMua && x.TrangThai != PhieuXuat.DaHuy
+            group d by new { MaPN = x.MaPNGoc!.Value, d.MaBT } into g
+            select new { g.Key.MaPN, g.Key.MaBT, SoLuong = g.Sum(d => d.SoLuong) }
+        ).ToDictionaryAsync(x => (x.MaPN, x.MaBT), x => x.SoLuong);
+
+        return khongDat
+            .Select(k => new HangTraDuoc(k.MaPN, k.MaBT, k.SoLuong - daTra.GetValueOrDefault((k.MaPN, k.MaBT))))
+            .Where(h => h.ConLai > 0)
+            .OrderByDescending(h => h.MaPN).ThenBy(h => h.MaBT).ToList();
+    }
+
+    /// <summary>
+    /// Chọn phiếu nhập gốc cho các mặt hàng: phiếu mới nhất còn trả được TẤT CẢ các mặt hàng đó (một phiếu trả chỉ có một phiếu gốc);
+    /// không có phiếu nào đủ thì lấy phiếu mới nhất có mặt hàng đầu tiên (kiểm tra số lượng sau đó sẽ báo rõ mặt hàng nào không trả được).
+    /// </summary>
+    public static int? ChonPhieuNhapGoc(IEnumerable<HangTraDuoc> hangTra, IEnumerable<int> maBT)
+    {
+        var can = maBT.Where(m => m > 0).Distinct().ToList();
+        if (can.Count == 0) return null;
+        var theoPhieu = hangTra.GroupBy(h => h.MaPN).OrderByDescending(g => g.Key).ToList();
+        return (theoPhieu.FirstOrDefault(g => can.All(m => g.Any(h => h.MaBT == m)))
+                ?? theoPhieu.FirstOrDefault(g => g.Any(h => h.MaBT == can[0])))?.Key;
     }
 }

@@ -6,7 +6,11 @@
     var khoa = Model.DaKhoa;
     var dsKho = (Dictionary<int, string>)ViewBag.Kho;
     var dsBienThe = (Dictionary<int, string>)ViewBag.BienThe;
-    var dsPhieuNhap = (Dictionary<int, string>)ViewBag.PhieuNhap;
+    var dsPhieuNhap = (List<QuanLyKho.Web.Areas.XuatKho.Controllers.PhieuXuatController.PhieuNhapTra>)ViewBag.PhieuNhap;
+    // Mặt hàng -> các phiếu nhập còn trả được (mới nhất trước), để chọn mặt hàng là tự chọn phiếu nhập gốc, kho và nơi nhận.
+    var hangTraJson = System.Text.Json.JsonSerializer.Serialize(
+        ((List<QuanLyKho.Web.Areas.XuatKho.Controllers.PhieuXuatController.HangTraDuoc>)ViewBag.HangTra)
+            .GroupBy(h => h.MaBT).ToDictionary(g => g.Key.ToString(), g => g.Select(h => new { pn = h.MaPN, con = h.ConLai })));
     var coTheHuy = !laMoi && (Model.TrangThai == PhieuXuat.Nhap || Model.TrangThai == PhieuXuat.DaDuyet);
     // Gợi ý G1 (việc T2-2) chỉ áp dụng loại Khác, Hủy hàng: Trả lại hàng mua lấy từ khu tiếp nhận, không qua FIFO/AI (Bảng 2.4 dòng 7).
     var coApDungG1 = Model.LoaiPhieu != PhieuXuat.TraLaiHangMua && Model.LoaiPhieu != PhieuXuat.ThieuDoKiemKe;
@@ -68,12 +72,13 @@
             <div class="col-md-4" id="oPhieuNhapGoc">
                 <label class="form-label" for="MaPNGoc">Phiếu nhập gốc</label>
                 <select class="form-select" id="MaPNGoc" name="MaPNGoc">
-                    <option value="">-- Chọn phiếu nhập --</option>
+                    <option value="">-- Tự chọn theo mặt hàng --</option>
                     @foreach (var n in dsPhieuNhap)
                     {
-                        <option value="@n.Key" selected="@(Model.MaPNGoc == n.Key)">@n.Value</option>
+                        <option value="@n.MaPN" data-ncc="@n.TenNCC" data-kho="@n.MaKho" selected="@(Model.MaPNGoc == n.MaPN)">@n.SoPhieu – @n.TenNCC</option>
                     }
                 </select>
+                <div class="form-text" id="goiYPhieuNhap"></div>
             </div>
             <div class="col-md-4" id="oLyDo">
                 <label class="form-label" for="LyDo">Lý do</label>
@@ -103,6 +108,7 @@
                                         <option value="@b.Key" selected="@(d.MaBT == b.Key)">@b.Value</option>
                                     }
                                 </select>
+                                <div class="form-text" data-goi-y></div>
                             </td>
                             <td><input class="form-control" type="number" min="1" required data-ten="SoLuong" value="@(d.SoLuong > 0 ? d.SoLuong.ToString() : "")" aria-label="Số lượng" /></td>
                             <td><button type="button" class="btn btn-outline-secondary btn-sm" data-xoa>Xóa</button></td>
@@ -176,30 +182,94 @@
         document.getElementById('themDong')?.addEventListener('click', () => {
             const dongMoi = bang.rows[0].cloneNode(true);
             dongMoi.querySelectorAll('select, input').forEach(o => o.value = o.tagName === 'SELECT' ? '0' : '');
+            dongMoi.querySelector('[data-goi-y]').textContent = '';
             bang.appendChild(dongMoi);
             danhSo();
+            capNhatDong();
         });
         bang.addEventListener('click', e => {
-            if (e.target.matches('[data-xoa]') && bang.rows.length > 1) { e.target.closest('tr').remove(); danhSo(); }
+            if (e.target.matches('[data-xoa]') && bang.rows.length > 1) { e.target.closest('tr').remove(); danhSo(); capNhatDong(); }
         });
         // Chỉ hiện "Phiếu nhập gốc" cho loại Trả lại hàng mua, "Lý do" cho loại Hủy hàng.
         const loaiPhieu = document.getElementById('LoaiPhieu');
         const oPhieuNhapGoc = document.getElementById('oPhieuNhapGoc');
         const oLyDo = document.getElementById('oLyDo');
         const doiTuong = document.getElementById('DoiTuong'), goiYDoiTuong = document.getElementById('goiYDoiTuong');
+        const chonPN = document.getElementById('MaPNGoc'), chonKho = document.getElementById('MaKho');
+        const goiYPhieuNhap = document.getElementById('goiYPhieuNhap');
+
+        // ---- Trả lại hàng mua: chọn mặt hàng là tự chọn phiếu nhập gốc, kho xuất và nơi nhận (tên nhà cung cấp) ----
+        const hangTra = @Html.Raw(hangTraJson);   // { maBT: [{ pn, con }] }, phiếu nhập mới nhất trước
+        const laTra = () => loaiPhieu.value === '@PhieuXuat.TraLaiHangMua';
+        const conTra = (maBT, pn) => (hangTra[maBT] || []).find(x => String(x.pn) === String(pn))?.con;
+        const matHangDaChon = () => [...bang.rows].map(tr => tr.querySelector('[data-ten="MaBT"]').value).filter(v => v !== '0');
+        let daTuDienNoiNhan = false;   // nơi nhận do form điền: rời loại Trả lại hàng mua thì xóa, không để tên nhà cung cấp lẫn vào phiếu khác
+
+        // Giữ phiếu nhập đang chọn nếu nó còn trả được mọi mặt hàng; không thì lấy phiếu mới nhất trả được tất cả,
+        // không có thì phiếu mới nhất có mặt hàng đầu tiên (cùng cách chọn với máy chủ, PhieuXuatController.ChonPhieuNhapGoc).
+        function tuChonPhieuNhap() {
+            const ma = matHangDaChon();
+            if (!ma.length || (chonPN.value && ma.every(m => conTra(m, chonPN.value) !== undefined))) return;
+            const ungVien = [...new Set(ma.flatMap(m => (hangTra[m] || []).map(x => x.pn)))].sort((a, b) => b - a);
+            const pn = ungVien.find(p => ma.every(m => conTra(m, p) !== undefined)) ?? (hangTra[ma[0]] || [])[0]?.pn;
+            if (pn !== undefined) chonPN.value = pn;
+        }
+        // Điền nơi nhận và kho xuất theo phiếu nhập gốc: hàng trả nằm ở khu tiếp nhận của kho đã nhập phiếu đó.
+        function apPhieuNhap() {
+            if (!laTra()) return;
+            const o = chonPN.selectedOptions[0];
+            doiTuong.value = o?.value ? o.dataset.ncc : '';
+            if (o?.value) chonKho.value = o.dataset.kho;
+            daTuDienNoiNhan = true;
+        }
+        // Trả lại hàng mua chỉ cho chọn mặt hàng còn hàng không đạt chờ trả; dưới mỗi dòng ghi số còn trả được.
+        function capNhatDong() {
+            const tra = laTra();
+            const soPhieu = chonPN.selectedOptions[0]?.textContent.split(' – ')[0];
+            [...bang.rows].forEach(tr => {
+                const chon = tr.querySelector('[data-ten="MaBT"]'), goiY = tr.querySelector('[data-goi-y]');
+                [...chon.options].forEach(o => { if (o.value !== '0') o.hidden = o.disabled = tra && !hangTra[o.value] && !o.selected; });
+                if (!tra || chon.value === '0') { goiY.textContent = ''; goiY.className = 'form-text'; return; }
+                const con = conTra(chon.value, chonPN.value);
+                goiY.className = con === undefined ? 'form-text text-danger' : 'form-text';
+                goiY.textContent = !hangTra[chon.value] ? 'Mặt hàng này không có hàng không đạt nào chờ trả.'
+                    : con === undefined ? `Phiếu ${soPhieu} không có hàng không đạt của mặt hàng này; mỗi phiếu trả chỉ theo một phiếu nhập.`
+                    : `Còn trả được ${con} theo phiếu ${soPhieu}.`;
+            });
+            goiYPhieuNhap.textContent = !tra ? ''
+                : Object.keys(hangTra).length === 0 ? 'Chưa có hàng không đạt nào chờ trả nhà cung cấp (hàng không đạt có sau bước kiểm tra phiếu nhập).'
+                : 'Chọn mặt hàng ở bảng dưới, hệ thống tự chọn phiếu nhập, kho và nơi nhận.';
+        }
+        bang.addEventListener('change', e => {
+            if (!e.target.matches('[data-ten="MaBT"]') || !laTra()) return;
+            tuChonPhieuNhap();
+            apPhieuNhap();
+            // Số lượng còn trống thì điền sẵn số còn trả được (thường trả hết hàng không đạt).
+            const soLuong = e.target.closest('tr').querySelector('[data-ten="SoLuong"]');
+            const con = conTra(e.target.value, chonPN.value);
+            if (!soLuong.value && con !== undefined) soLuong.value = con;
+            capNhatDong();
+        });
+        chonPN.addEventListener('change', () => { if (!chonPN.value) tuChonPhieuNhap(); apPhieuNhap(); capNhatDong(); });
+
         function capNhatHienThi() {
-            const laTraHang = loaiPhieu.value === '@PhieuXuat.TraLaiHangMua';
+            const laTraHang = laTra();
             const laHuyHang = loaiPhieu.value === '@PhieuXuat.HuyHang';
-            // Nơi nhận: bắt buộc với loại Khác; trả lại hàng mua do máy chủ tự ghi nhà cung cấp; hủy hàng không đi đâu nên không bắt buộc.
+            // Nơi nhận: bắt buộc với loại Khác; trả lại hàng mua tự điền nhà cung cấp; hủy hàng không đi đâu nên không bắt buộc.
             doiTuong.required = !laTraHang && !laHuyHang;
             doiTuong.readOnly = laTraHang;
-            goiYDoiTuong.textContent = laTraHang ? 'Tự ghi nhà cung cấp của phiếu nhập gốc khi lưu.'
+            goiYDoiTuong.textContent = laTraHang ? 'Tự điền tên nhà cung cấp của phiếu nhập gốc.'
                 : laHuyHang ? 'Không bắt buộc với hàng hủy (vd. đơn vị thu gom).'
                 : 'Bắt buộc: ghi rõ hàng xuất cho ai để tra lại được về sau.';
             oPhieuNhapGoc.hidden = !laTraHang;
             oLyDo.hidden = !laHuyHang;
-            if (!laTraHang) document.getElementById('MaPNGoc').value = '';
+            if (laTraHang) { tuChonPhieuNhap(); apPhieuNhap(); }
+            else {
+                chonPN.value = '';
+                if (daTuDienNoiNhan) { doiTuong.value = ''; daTuDienNoiNhan = false; }
+            }
             if (!laHuyHang) document.getElementById('LyDo').value = '';
+            capNhatDong();
         }
         loaiPhieu?.addEventListener('change', capNhatHienThi);
         capNhatHienThi();

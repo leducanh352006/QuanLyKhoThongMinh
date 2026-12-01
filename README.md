@@ -9,7 +9,7 @@ Trạng thái khi đóng dự án (11/2026): đã xong nhập kho (T1-1 đến T
 ## Cơ sở dữ liệu và bản phát hành
 
 - `database/QuanLyKho_TaoCSDL.sql`: script tạo đủ 29 bảng từ các migration, chạy được nhiều lần. Tạo database rỗng `QuanLyKho` rồi chạy file này trong SSMS (hoặc `sqlcmd -i`). Cách khác: `dotnet ef database update --project src/QuanLyKho.Web`. Bản chuẩn là tệp `-csdl.sql` trong Releases (sinh từ migration lúc phát hành); bản trong `database/` có thể cũ hơn, tạo lại bằng `dotnet ef migrations script --idempotent --project src/QuanLyKho.Web -o database/QuanLyKho_TaoCSDL.sql`.
-- GitHub Actions chạy build và kiểm thử với SQL Server khi push vào nhánh `feature/*` hoặc mở, cập nhật pull request vào `main`. Khi `main` có thay đổi, workflow `CI/CD` kiểm thử lại và đưa image lên VPS nếu đã [cấu hình triển khai](docs/TrienKhai.md#cách-2--vps-swmsatlasplatform12tech). Workflow `Release` tạo gói Windows, Linux và script CSDL khi đẩy tag `v*` (ví dụ `git tag v1.0.0 && git push origin v1.0.0`).
+- GitHub Actions chạy build và kiểm thử với SQL Server khi push vào nhánh `feature/*` hoặc mở, cập nhật pull request vào `main`. Nhánh `feature/*` đạt CI sẽ được bot gộp vào `main` nếu chưa có pull request do thành viên mở. Workflow `CI/CD` kiểm thử lại `main` và đưa image lên VPS nếu đã [cấu hình triển khai](docs/TrienKhai.md#cách-2--vps-swmsatlasplatform12tech). Workflow `Release` tạo gói Windows, Linux và script CSDL khi đẩy tag `v*` (ví dụ `git tag v1.0.0 && git push origin v1.0.0`).
 - Chạy bản đã đóng gói: giải nén, đặt biến môi trường `ConnectionStrings__KhoDb` và `Auth__SeedPassword`, rồi chạy `QuanLyKho.Web.exe --urls https://localhost:5001` (cần .NET 10 Runtime; ở Production phải dùng HTTPS). Máy không cài .NET SDK sẽ không có chứng chỉ phát triển, cần đặt thêm `Kestrel__Certificates__Default__Path` (tệp `.pfx`) và `Kestrel__Certificates__Default__Password`, hoặc chạy sau IIS. Triển khai lên IIS hoặc VPS: xem [docs/TrienKhai.md](docs/TrienKhai.md).
 
 ## Chạy thử trên GitHub Codespaces
@@ -103,7 +103,8 @@ tests/QuanLyKho.Tests/    Kiểm thử (xUnit)
 
 - Controller, View, Service, Model của nhóm nằm trong Area của nhóm. **Không sửa file trong Area của người khác.**
 - Mỗi Area có một file `<Area>Module.cs` để đăng ký dịch vụ và menu của Area. Chỉ người phụ trách sửa file đó, nên không ai phải sửa `Program.cs`.
-- `main` chỉ nhận code qua pull request và phải có người khác duyệt. Mỗi đầu việc một nhánh `feature/tv<số>-<tên việc>`, pull request nhỏ, build chạy được trước khi gộp.
+- `main` nhận code qua pull request. Dùng nhánh `feature/tv<số>-<tên việc>` cho luồng tự gộp sau CI. Bot mở pull request kỹ thuật và gộp đúng commit đã kiểm thử.
+- Khi muốn thành viên duyệt tay, dùng nhánh `review/<tên việc>` rồi mở pull request vào `main`. Nếu nhánh `feature/*` đã có pull request do thành viên mở, bot để nhóm duyệt và gộp PR đó.
 - Mỗi nhóm chỉ cấu hình bảng của mình. Migration chỉ tạo từ nhánh đã cập nhật `main` mới nhất; xung đột migration thì người gộp sau tạo lại.
 - Mọi thay đổi tồn kho đi qua `IStockService`. Không ai ghi thẳng vào `TonKho`.
 

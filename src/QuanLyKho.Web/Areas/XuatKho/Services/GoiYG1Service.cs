@@ -3,6 +3,7 @@ using QuanLyKho.Web.Areas.HeThong.Models;
 using QuanLyKho.Web.Areas.XuatKho.Models;
 using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Data;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.XuatKho.Services;
 
@@ -75,7 +76,7 @@ public sealed class GoiYG1Service(TimeProvider gio, KhoDbContext? db = null) : I
     public async Task<(List<(int MaCTX, int MaLo, int MaViTri, int SoLuong)> Phan, string? Loi)> PhanBo(
         PhieuXuat p, CancellationToken ct = default, ISet<(int MaLo, int MaViTri)>? loaiTru = null, int hanConToiThieu = 0)
     {
-        var hanSomNhat = DateOnly.FromDateTime(gio.GetUtcNow().UtcDateTime).AddDays(Math.Max(0, hanConToiThieu));
+        var hanSomNhat = DateOnly.FromDateTime(gio.GetLocalNow().DateTime).AddDays(Math.Max(0, hanConToiThieu));
         var phan = new List<(int, int, int, int)>();
         var daDung = new Dictionary<(int MaLo, int MaViTri), int>();
 
@@ -148,7 +149,7 @@ public sealed class GoiYG1Service(TimeProvider gio, KhoDbContext? db = null) : I
             var l = lo[x.MaLo];
             var tenO = viTri[x.MaViTri].MaVachO ?? $"#{x.MaViTri}";
             // Lời thường cho người lấy hàng: lấy gì, ở đâu, vì sao lô này trước (không dùng thuật ngữ FEFO/FIFO).
-            var nhap = ngayNhap.TryGetValue(x.MaLo, out var n) ? $"nhập kho ngày {TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(n, DateTimeKind.Utc), TimeZoneInfo.Local):dd/MM/yyyy}" : "chưa rõ ngày nhập nên xếp theo mã lô";
+            var nhap = ngayNhap.TryGetValue(x.MaLo, out var n) ? $"nhập kho ngày {GioVietNam.TuUtc(n):dd/MM/yyyy}" : "chưa rõ ngày nhập nên xếp theo mã lô";
             var co = khaDung.GetValueOrDefault((x.MaLo, x.MaViTri));
             var sach = layTaiO[(x.MaLo, x.MaViTri)] >= co ? " Lấy xong thì ô hết lô này, gọn chỗ." : "";
             var lyDo = l.HanDung is DateOnly h

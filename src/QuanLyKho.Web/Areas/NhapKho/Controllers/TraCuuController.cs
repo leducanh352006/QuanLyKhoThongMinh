@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using QuanLyKho.Web.Areas.NhapKho.Services;
 using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Data;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.NhapKho.Controllers;
 
@@ -33,7 +34,7 @@ public class TraCuuController(KhoDbContext? db = null) : Controller
     [HttpGet]
     public async Task<IActionResult> BaoCao(DateOnly? tuNgay, DateOnly? denNgay, int? maKho)
     {
-        var homNay = DateOnly.FromDateTime(DateTime.Now);
+        var homNay = GioVietNam.HomNay();
         var tu = tuNgay ?? new DateOnly(homNay.Year, homNay.Month, 1);
         var den = denNgay ?? homNay;
         ViewBag.Tu = tu;
@@ -46,10 +47,10 @@ public class TraCuuController(KhoDbContext? db = null) : Controller
             ViewBag.Loi = "Chọn khoảng ngày hợp lệ: từ ngày không sau đến ngày, trong khoảng năm 2000 đến 2100.";
             return View(new List<DongBaoCao>());
         }
-        // Ngày người dùng chọn tính theo giờ máy chủ; sổ cái lưu giờ UTC. Kỳ báo cáo là cả ngày "từ" đến hết ngày "đến".
+        // Ngày người dùng chọn tính theo giờ Việt Nam; sổ cái lưu giờ UTC. Kỳ báo cáo là cả ngày "từ" đến hết ngày "đến".
         return View(await Ts.BaoCao(DauNgayUtc(tu), DauNgayUtc(den.AddDays(1)), maKho));
     }
 
     private static DateTime DauNgayUtc(DateOnly ngay) =>
-        DateTime.SpecifyKind(ngay.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local).ToUniversalTime();
+        GioVietNam.DauNgayUtc(ngay);
 }

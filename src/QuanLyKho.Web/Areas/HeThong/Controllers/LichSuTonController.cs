@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyKho.Web.Areas.HeThong.Services;
 using QuanLyKho.Web.Contracts;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.HeThong.Controllers;
 
@@ -25,7 +26,7 @@ public sealed class LichSuTonViewModel
 
 /// <summary>
 /// Lịch sử biến động tồn và đối chiếu sổ cái (việc T4-6): cho Quản trị viên và Quản lý kho xem mọi dòng sổ cái, lọc theo lô, ô,
-/// loại biến động, loại chứng từ và thời gian. Chỉ đọc. Kiểm quyền ở phía máy chủ; ngày lọc hiểu theo giờ máy chủ, dữ liệu lưu giờ UTC.
+/// loại biến động, loại chứng từ và thời gian. Chỉ đọc. Kiểm quyền ở phía máy chủ; ngày lọc hiểu theo giờ Việt Nam, dữ liệu lưu giờ UTC.
 /// </summary>
 [Area("HeThong")]
 [Authorize(Roles = VaiTroTen.QuanTriVien + "," + VaiTroTen.QuanLyKho)]
@@ -60,5 +61,5 @@ public class LichSuTonController(ILichSuTonQuanLy lichSu) : Controller
     }
 
     private static DateTime DauNgayUtc(DateOnly ngay) =>
-        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(ngay.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified), TimeZoneInfo.Local);
+        GioVietNam.DauNgayUtc(ngay);
 }

@@ -5,6 +5,7 @@ using QuanLyKho.Web.Areas.HeThong.Services;
 using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Contracts.Stubs;
 using QuanLyKho.Web.Data;
+using QuanLyKho.Web.Infrastructure;
 using QuanLyKho.Web.Infrastructure.Menu;
 
 namespace QuanLyKho.Web.Areas.HeThong;
@@ -24,7 +25,7 @@ public static class HeThongModule
 
         // ---- Dịch vụ dùng chung ----
         services.AddMemoryCache();
-        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<TimeProvider>(new TimeProviderVietNam());   // giờ địa phương luôn là giờ Việt Nam, kể cả khi máy chủ chạy UTC
         services.AddSingleton<IMatKhauService, MatKhauService>();
         services.AddSingleton<DangNhapGioiHan>();
 

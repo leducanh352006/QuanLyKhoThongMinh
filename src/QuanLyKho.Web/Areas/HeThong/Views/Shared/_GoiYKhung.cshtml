@@ -6,7 +6,7 @@
     await TenHienThi.Nap();
     var g = Model.GoiY;
     var id = $"gy{g.MaGoiY}";
-    string Gio(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneInfo.Local).ToString("dd/MM/yyyy HH:mm");
+    string Gio(DateTime utc) => GioVietNam.TuUtc(utc).ToString("dd/MM/yyyy HH:mm");
     string ViTriHang(ChiTietGoiYDto c)
     {
         var phan = new List<string> { TenHienThi.BienThe(c.MaBT) };

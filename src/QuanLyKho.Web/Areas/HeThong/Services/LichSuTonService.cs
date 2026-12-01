@@ -183,7 +183,7 @@ public sealed class LichSuTonService(ILichSuTonStore store, IStockService stock,
     }
 
     /// <summary>
-    /// Gom các dòng xuất theo (ngày giờ máy chủ, biến thể, kho). Dòng sổ cái xuất mang dấu âm nên lượng xuất là phần đối của tổng;
+    /// Gom các dòng xuất theo (ngày giờ Việt Nam, biến thể, kho). Dòng sổ cái xuất mang dấu âm nên lượng xuất là phần đối của tổng;
     /// nhóm có tổng không âm (không có xuất ròng) bị bỏ để kết quả luôn dương.
     /// </summary>
     public static IReadOnlyList<XuatTheoNgayDto> TongHopXuatTheoNgay(IEnumerable<XuatThanh> dong, TimeZoneInfo muiGio) =>

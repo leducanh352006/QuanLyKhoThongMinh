@@ -1,14 +1,14 @@
 @model QuanLyKho.Web.Areas.HeThong.Controllers.NhatKyViewModel
 @using QuanLyKho.Web.Contracts
 @{
-    string Ngay(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneInfo.Local).ToString("dd/MM/yyyy HH:mm:ss");
+    string Ngay(DateTime utc) => GioVietNam.TuUtc(utc).ToString("dd/MM/yyyy HH:mm:ss");
     var ket = Model.Ket;
     object Tuyen(int trang) => new { Model.MaND, Model.HanhDong, Model.LoaiCT, Model.MaCT, TuNgay = Model.TuNgay?.ToString("yyyy-MM-dd"), DenNgay = Model.DenNgay?.ToString("yyyy-MM-dd"), Trang = trang };
 }
 
 <header class="trang-dau">
     <h1>Nhật ký thao tác</h1>
-    <p class="mota">Ai làm gì, lúc nào trên các chứng từ. Chỉ thêm, không sửa, không xóa. Giờ hiển thị theo giờ máy chủ.</p>
+    <p class="mota">Ai làm gì, lúc nào trên các chứng từ. Chỉ thêm, không sửa, không xóa. Giờ hiển thị theo giờ Việt Nam.</p>
 </header>
 
 <form method="get" asp-action="Index" class="mb-3 row g-2 align-items-end">

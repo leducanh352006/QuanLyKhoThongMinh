@@ -5,6 +5,7 @@ using QuanLyKho.Web.Areas.DieuChuyen.Services;
 using QuanLyKho.Web.Areas.HeThong.Models;
 using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Data;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.DieuChuyen.Controllers;
 
@@ -71,7 +72,7 @@ public class PhieuChuyenController(
     }
 
     private static DateTime DauNgayUtc(DateOnly ngay) =>
-        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(ngay.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified), TimeZoneInfo.Local);
+        GioVietNam.DauNgayUtc(ngay);
 
     // ---- Lập, sửa (T5-2) ----
 

@@ -2,12 +2,12 @@
 @inject QuanLyKho.Web.Areas.HeThong.Services.TenHienThiService TenHienThi
 @{
     await TenHienThi.Nap();
-    string Ngay(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneInfo.Local).ToString("dd/MM/yyyy HH:mm:ss");
+    string Ngay(DateTime utc) => GioVietNam.TuUtc(utc).ToString("dd/MM/yyyy HH:mm:ss");
 }
 
 <header class="trang-dau">
     <h1>Đối chiếu sổ cái</h1>
-    <p class="mota">So tồn hiện tại với tổng các dòng sổ cái của từng lô tại từng ô. Kiểm tra lúc @Ngay(Model.ThoiGianUtc) (giờ máy chủ).</p>
+    <p class="mota">So tồn hiện tại với tổng các dòng sổ cái của từng lô tại từng ô. Kiểm tra lúc @Ngay(Model.ThoiGianUtc) (giờ Việt Nam).</p>
     <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Về lịch sử biến động tồn</a>
 </header>
 

@@ -64,7 +64,7 @@ public sealed class HandlerG1(IStockService ton, TimeProvider gio, KhoDbContext?
         if (!await db!.Kho.AnyAsync(k => k.MaKho == p.MaKho && k.TrangThai == TrangThaiHoatDong.HoatDong, ct))
             return "Kho xuất không còn hoạt động; gợi ý không còn dùng được, hãy làm tay.";
 
-        var homNay = DateOnly.FromDateTime(gio.GetUtcNow().UtcDateTime);
+        var homNay = DateOnly.FromDateTime(gio.GetLocalNow().DateTime);
         var maBTTheoCTX = p.ChiTiet.ToDictionary(c => c.MaCTX, c => c.MaBT);
         var maViTriCanXet = phan.Select(x => x.MaViTri).Distinct().ToList();
         var maLoCanXet = phan.Select(x => x.MaLo).Distinct().ToList();

@@ -10,7 +10,7 @@ public interface ILichSuTonService
     /// Lượng hàng đã xuất theo từng ngày, biến thể và kho, từ <paramref name="tuNgay"/> đến <paramref name="denNgay"/> (tính cả hai đầu).
     /// <para>"Xuất" là dòng sổ cái loại <see cref="LoaiBienDong.XuatKho"/> (hàng ra khỏi kho để bán hoặc tiêu hủy);
     /// chuyển kho (<see cref="LoaiBienDong.ChuyenDi"/>) và đổi ô không tính vì không phải nhu cầu của khách.</para>
-    /// <para>Ngày tính theo giờ máy chủ (sổ cái lưu giờ UTC). Số lượng trả về luôn dương; chỉ trả những ngày có xuất.
+    /// <para>Ngày tính theo giờ Việt Nam (sổ cái lưu giờ UTC). Số lượng trả về luôn dương; chỉ trả những ngày có xuất.
     /// <paramref name="maKho"/> và <paramref name="maBT"/> là tùy chọn, null là tất cả.</para>
     /// </summary>
     Task<IReadOnlyList<XuatTheoNgayDto>> LichSuXuatTheoNgay(

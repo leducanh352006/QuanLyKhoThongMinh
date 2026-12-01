@@ -58,7 +58,7 @@ else
                             <td><a asp-action="Xem" asp-route-id="@p.MaPK">@p.SoPhieu</a></td>
                             <td><a href="/HeThong/ViTri?maKho=@p.MaKho" title="Mở sơ đồ vị trí của kho">@p.TenKho</a></td>
                             <td>@p.LoaiKiemKe</td>
-                            <td class="so-bang">@p.ThoiGianBatDau.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="so-bang">@GioVietNam.TuUtc(p.ThoiGianBatDau).ToString("dd/MM/yyyy HH:mm")</td>
                             <td>@p.NguoiLap</td>
                             <td class="text-end so-bang">@p.SoDong</td>
                             <td class="text-end so-bang">@p.SoNguoi</td>

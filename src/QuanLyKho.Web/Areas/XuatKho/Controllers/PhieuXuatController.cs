@@ -7,6 +7,7 @@ using QuanLyKho.Web.Areas.XuatKho.Models;
 using QuanLyKho.Web.Areas.XuatKho.Services;
 using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Data;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.XuatKho.Controllers;
 
@@ -49,9 +50,9 @@ public class PhieuXuatController(
         return View(await truy.OrderByDescending(p => p.MaPX).Take(200).ToListAsync());
     }
 
-    /// <summary>Đổi ngày theo giờ máy chủ sang đầu ngày giờ UTC để lọc ThoiGian (lưu UTC).</summary>
+    /// <summary>Đổi ngày theo giờ Việt Nam sang đầu ngày giờ UTC để lọc ThoiGian (lưu UTC).</summary>
     private static DateTime DauNgayUtc(DateOnly ngay) =>
-        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(ngay.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified), TimeZoneInfo.Local);
+        GioVietNam.DauNgayUtc(ngay);
 
     [HttpGet, CanQuyen(LoaiChungTu.XK, QuyenThaoTac.Them)]
     public Task<IActionResult> Tao() => HienForm(new PhieuXuat { ChiTiet = { new ChiTietPhieuXuat() } });

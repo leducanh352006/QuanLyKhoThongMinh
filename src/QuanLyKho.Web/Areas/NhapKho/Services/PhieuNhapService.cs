@@ -3,10 +3,11 @@ using QuanLyKho.Web.Areas.HeThong.Models;
 using QuanLyKho.Web.Areas.NhapKho.Models;
 using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Data;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.NhapKho.Services;
 
-/// <summary>Bộ lọc danh sách phiếu nhập. Null hoặc chuỗi rỗng là không lọc theo mục đó. Ngày tính theo giờ máy chủ, gồm cả ngày đến.</summary>
+/// <summary>Bộ lọc danh sách phiếu nhập. Null hoặc chuỗi rỗng là không lọc theo mục đó. Ngày tính theo giờ Việt Nam, gồm cả ngày đến.</summary>
 public sealed record BoLocPhieu(string? Tim = null, DateOnly? TuNgay = null, DateOnly? DenNgay = null, string? TrangThai = null);
 
 /// <summary>Kết quả tìm danh sách; <see cref="BiCat"/> là true khi còn nhiều hơn <see cref="PhieuNhapService.ToiDa"/> phiếu nên chỉ trả phần mới nhất.</summary>
@@ -44,9 +45,9 @@ public sealed class PhieuNhapService(KhoDbContext db, IStockService ton, IAuditS
         return new KetQuaDanhSach(phieu, biCat);
     }
 
-    /// <summary>0 giờ của một ngày theo giờ máy chủ, đổi sang UTC để so với PhieuNhap.ThoiGian.</summary>
+    /// <summary>0 giờ của một ngày theo giờ Việt Nam, đổi sang UTC để so với PhieuNhap.ThoiGian.</summary>
     public static DateTime DauNgayUtc(DateOnly ngay) =>
-        DateTime.SpecifyKind(ngay.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local).ToUniversalTime();
+        GioVietNam.DauNgayUtc(ngay);
 
     // ---- Hủy phiếu ----
 

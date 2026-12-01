@@ -6,6 +6,7 @@ using QuanLyKho.Web.Areas.NhapKho.Models;
 using QuanLyKho.Web.Areas.NhapKho.Services;
 using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Data;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.NhapKho.Controllers;
 
@@ -36,7 +37,7 @@ public class PhieuNhapController(INguoiDungHienTai hienTai, IAuditService audit,
     {
         if (Request.Query.Count == 0)
         {
-            var homNay = DateOnly.FromDateTime(DateTime.Now);
+            var homNay = GioVietNam.HomNay();
             tuNgay = new DateOnly(homNay.Year, homNay.Month, 1);
             denNgay = homNay;
         }

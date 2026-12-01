@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using QuanLyKho.Web.Areas.HeThong.Services;
 using QuanLyKho.Web.Contracts;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.HeThong.Controllers;
 
@@ -26,7 +27,7 @@ public sealed class NhatKyViewModel
 
 /// <summary>
 /// Tra cứu nhật ký thao tác (báo cáo F10): chỉ Quản trị viên, lọc theo người, loại thao tác, chứng từ và thời gian. Kiểm quyền ở phía máy chủ.
-/// Ngày lọc hiểu theo giờ máy chủ, dữ liệu lưu giờ UTC.
+/// Ngày lọc hiểu theo giờ Việt Nam, dữ liệu lưu giờ UTC.
 /// </summary>
 [Area("HeThong")]
 [Authorize(Roles = VaiTroTen.QuanTriVien)]
@@ -56,5 +57,5 @@ public class NhatKyController(INhatKyQuanLy nhatKy, IHeThongStore nguoiDung) : C
     }
 
     private static DateTime DauNgayUtc(DateOnly ngay) =>
-        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(ngay.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified), TimeZoneInfo.Local);
+        GioVietNam.DauNgayUtc(ngay);
 }

@@ -34,7 +34,7 @@ else
                     <tr>
                         <td><a asp-controller="PhieuXuat" asp-action="Sua" asp-route-id="@p.MaPX">@p.SoPhieu</a></td>
                         <td>@p.LoaiPhieu</td>
-                        <td class="so-bang">@p.ThoiGian.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="so-bang">@GioVietNam.TuUtc(p.ThoiGian).ToString("dd/MM/yyyy HH:mm")</td>
                         <td>@(p.Kho?.TenKho)</td>
                         <td>@(p.DoiTuong ?? "—")</td>
                         <td><span class="nhan nhan-lam">@p.TrangThai</span></td>

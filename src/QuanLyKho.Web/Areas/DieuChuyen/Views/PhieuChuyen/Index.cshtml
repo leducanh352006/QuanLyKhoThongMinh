@@ -91,7 +91,7 @@ else
                 {
                     <tr>
                         <td><a asp-action="Sua" asp-route-id="@p.MaPC">@p.SoPhieu</a></td>
-                        <td class="text-nowrap">@p.ThoiGian.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-nowrap">@GioVietNam.TuUtc(p.ThoiGian).ToString("dd/MM/yyyy HH:mm")</td>
                         <td>@(p.NguoiVanChuyen ?? "—")</td>
                         <td>@p.KhoXuat?.TenKho → @p.KhoNhap?.TenKho</td>
                         <td class="text-end so-bang">@p.ChiTiet.Sum(d => d.SoLuong).ToString("N0")</td>

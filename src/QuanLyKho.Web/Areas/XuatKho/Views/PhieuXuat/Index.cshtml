@@ -57,7 +57,7 @@ else
                     <tr>
                         <td><a asp-action="Sua" asp-route-id="@p.MaPX">@p.SoPhieu</a></td>
                         <td>@p.LoaiPhieu</td>
-                        <td>@p.ThoiGian.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@GioVietNam.TuUtc(p.ThoiGian).ToString("dd/MM/yyyy HH:mm")</td>
                         <td>@(p.Kho?.TenKho)</td>
                         <td>@(p.DoiTuong ?? "—")</td>
                         <td class="text-end">@p.ChiTiet.Count</td>

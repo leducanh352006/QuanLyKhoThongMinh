@@ -1,4 +1,5 @@
 using QuanLyKho.Web.Areas.HangHoa.Models;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Web.Areas.HangHoa.Services;
 
@@ -15,5 +16,5 @@ public sealed class LoHangService(ILoHangStore store) : ILoHangQuanLy
 
     private static LoHangDong ChoHienThi(LoHang l) => new(
         l.MaLo, l.MaVachLo, l.MaBT, l.HanDung,
-        DaHetHan: l.HanDung is DateOnly h && h < DateOnly.FromDateTime(DateTime.UtcNow));
+        DaHetHan: l.HanDung is DateOnly h && h < GioVietNam.HomNay());
 }

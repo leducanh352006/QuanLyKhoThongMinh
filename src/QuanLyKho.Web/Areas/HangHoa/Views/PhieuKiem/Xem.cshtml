@@ -12,7 +12,7 @@
         <h1>Phiếu kiểm @Model.SoPhieu</h1>
         <p class="mota">
             <span class="nhan @PhieuKiemHienThi.LopNhan(Model.TrangThai)">@Model.TrangThai</span>
-            Bắt đầu kiểm lúc @Model.ThoiGianBatDau.ToLocalTime().ToString("dd/MM/yyyy HH:mm").
+            Bắt đầu kiểm lúc @GioVietNam.TuUtc(Model.ThoiGianBatDau).ToString("dd/MM/yyyy HH:mm").
             @if (Model.TrangThai == PhieuKiem.DangKiem)
             {
                 <text>Các ô thuộc phạm vi đang bị khóa, không nhập, xuất, chuyển được cho tới khi phiếu hoàn tất.</text>

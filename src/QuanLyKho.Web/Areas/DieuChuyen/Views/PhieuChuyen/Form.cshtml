@@ -168,7 +168,7 @@ else
             <dt class="col-sm-3">Phương tiện</dt><dd class="col-sm-9">@(Model.PhuongTien ?? "—")</dd>
             <dt class="col-sm-3">Người lập / duyệt</dt>
             <dd class="col-sm-9">@dsNguoi.GetValueOrDefault(Model.MaNguoiLap, "—") / @(Model.MaNguoiDuyet is int nd ? dsNguoi.GetValueOrDefault(nd, "—") : "chưa duyệt")</dd>
-            <dt class="col-sm-3">Thời gian lập</dt><dd class="col-sm-9">@Model.ThoiGian.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+            <dt class="col-sm-3">Thời gian lập</dt><dd class="col-sm-9">@GioVietNam.TuUtc(Model.ThoiGian).ToString("dd/MM/yyyy HH:mm")</dd>
             <dt class="col-sm-3">Chi phí ước tính</dt><dd class="col-sm-9 so-bang">@(tuyenPhieu is null ? "—" : ChiPhi(tuyenPhieu, tongSL))</dd>
             @if (Model.DienGiai is not null) { <dt class="col-sm-3">Diễn giải</dt><dd class="col-sm-9">@Model.DienGiai</dd> }
         </dl>

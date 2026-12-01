@@ -9,6 +9,7 @@ using QuanLyKho.Web.Areas.NhapKho.Models;
 using QuanLyKho.Web.Areas.NhapKho.Services;
 using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Data;
+using QuanLyKho.Web.Infrastructure;
 
 namespace QuanLyKho.Tests;
 
@@ -43,10 +44,10 @@ public class PhieuNhapServiceTests
     }
 
     [Fact]
-    public void DauNgayUtc_LaNuaDemNgayTheoGioMayChu()
+    public void DauNgayUtc_LaNuaDemNgayTheoGioVietNam()
     {
         var ngay = new DateOnly(2026, 11, 2);
-        Assert.Equal(DateTime.SpecifyKind(new DateTime(2026, 11, 2), DateTimeKind.Local).ToUniversalTime(), PhieuNhapService.DauNgayUtc(ngay));
+        Assert.Equal(new DateTime(2026, 11, 1, 17, 0, 0, DateTimeKind.Utc), PhieuNhapService.DauNgayUtc(ngay));   // 0 giờ ngày 2/11 giờ Việt Nam = 17 giờ ngày 1/11 UTC, dù máy chạy test đặt múi giờ nào
         Assert.Equal(DateTimeKind.Utc, PhieuNhapService.DauNgayUtc(ngay).Kind);
     }
 
@@ -228,7 +229,7 @@ public class PhieuNhapServiceTests
     public async Task TimKiem_TheoSoPhieuNhaCungCapNgayVaTrangThai() => await DungAsync(async e =>
     {
         var (p, _) = await TaoPhieuAsync(e, PhieuNhap.DaXacNhan);
-        var homNay = DateOnly.FromDateTime(DateTime.Now);
+        var homNay = GioVietNam.HomNay();   // bộ lọc ngày hiểu theo giờ Việt Nam
 
         var theoSo = await e.Pn.TimKiem(new BoLocPhieu(Tim: p.SoPhieu.ToLowerInvariant()));
         var theoNcc = await e.Pn.TimKiem(new BoLocPhieu(Tim: e.Ncc.TenNCC, TuNgay: homNay, DenNgay: homNay));

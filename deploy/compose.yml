@@ -1,0 +1,49 @@
+name: swms
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    restart: unless-stopped
+    mem_limit: 2560m
+    environment:
+      ACCEPT_EULA: 'Y'
+      MSSQL_PID: Express
+      MSSQL_MEMORY_LIMIT_MB: '2048'
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD}
+    volumes:
+      - sql:/var/opt/mssql
+      - ./backups:/backups
+    healthcheck:
+      test: ['CMD-SHELL', 'SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -l 3 -Q "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+  web:
+    image: ${SWMS_IMAGE:?Set SWMS_IMAGE}
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: '8080'
+      AllowedHosts: swms.atlasplatform12.tech;localhost
+      ReverseProxy__Address: 172.30.86.1
+      ConnectionStrings__KhoDb: Server=sql;Database=QuanLyKho;User ID=swms_app;Password=${SQL_APP_PASSWORD:?Set SQL_APP_PASSWORD};Encrypt=True;TrustServerCertificate=True
+      Storage__TepDinhKem: /data/attachments
+    ports:
+      - 127.0.0.1:8086:8080
+    volumes:
+      - attachments:/data/attachments
+      - keys:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      sql:
+        condition: service_healthy
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.86.0/24
+          gateway: 172.30.86.1
+volumes:
+  sql:
+  attachments:
+  keys:

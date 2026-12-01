@@ -39,7 +39,8 @@ public static class HeThongModule
             if (moiTruong is null || moiTruong.IsDevelopment()) return sp.GetRequiredService<BoNhoHeThongStore>();
             throw new InvalidOperationException("Chưa cấu hình ConnectionStrings:KhoDb nên không có nơi lưu người dùng. Xem README, mục \"Chạy lần đầu\".");
         });
-        services.AddScoped<IDbSeeder, HeThongSeeder>();
+        services.AddScoped<HeThongSeeder>();
+        services.AddScoped<IDbSeeder>(sp => sp.GetRequiredService<HeThongSeeder>());
         services.AddScoped(sp => new TenHienThiService(sp.GetService<KhoDbContext>()));
         services.AddSingleton<BoNhoKhoViTriStore>();
         services.AddScoped<IKhoViTriStore>(sp =>

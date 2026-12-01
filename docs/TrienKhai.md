@@ -1,6 +1,6 @@
 # Triển khai lên máy chủ
 
-Hai cách: máy chủ Windows chạy IIS (trong mạng nội bộ của công ty) hoặc Azure App Service (đám mây). Cả hai dùng gói lấy từ trang **Releases** của kho mã.
+Dùng GitHub Actions để tự động triển khai lên VPS sau khi kiểm thử trên `main`. Nếu chạy IIS nội bộ, tải gói từ trang **Releases** của kho mã.
 
 ## Lưu ý chung
 
@@ -45,22 +45,27 @@ Hai cách: máy chủ Windows chạy IIS (trong mạng nội bộ của công ty
 
 Nâng cấp phiên bản: dừng site (hoặc đặt tệp `app_offline.htm` vào thư mục), chép đè tệp mới (giữ `web.config` và `App_Data`), chạy script CSDL của bản mới, chạy lại site.
 
-## Cách 2: Azure App Service
+## Cách 2 — VPS swms.atlasplatform12.tech
 
-1. Tạo **Azure SQL Database** tên `QuanLyKho` (gói Basic là đủ chạy thử). Ở *Networking* bật *Allow Azure services and resources to access this server* và thêm IP máy mình để chạy script.
-2. Chạy script CSDL trong bản phát hành lên Azure SQL bằng SSMS hoặc *Query editor* của Azure.
-3. Tạo **App Service**: *Publish* = Code, *Runtime stack* = .NET 10, *Operating System* = Windows hoặc Linux.
-4. *Settings* > *Environment variables*:
-   - *Connection strings*: tên `KhoDb`, loại `SQLAzure`, giá trị lấy từ trang Azure SQL (*Connection strings* > ADO.NET).
-   - *App settings*: `ASPNETCORE_ENVIRONMENT` = `Production`; `Storage__TepDinhKem` = `/home/dinh-kem` (Linux) hoặc `D:\home\dinh-kem` (Windows) để tệp đính kèm không mất khi triển khai lại.
-5. Đưa gói lên: *Deployment Center* > chọn GitHub, kho `QuanLyKhoThongMinh`, nhánh `main` (Azure tự tạo workflow build và triển khai). Cách khác là dùng Azure CLI với gói đã tải:
+Nginx trên VPS `163.61.182.201` kết thúc HTTPS và chuyển tiếp đến `127.0.0.1:8086`. Docker Compose chạy web và SQL Server Express. SQL không mở cổng ra host. Dữ liệu SQL, tệp đính kèm và khóa mã hóa cookie dùng các volume `swms_sql`, `swms_attachments` và `swms_keys`.
 
-   ```
-   az webapp deploy --resource-group <nhom> --name <ten-app> --src-path QuanLyKho-v1.0.0-linux-x64.zip --type zip
-   ```
+### Cấu hình VPS
 
-6. App Service có sẵn HTTPS (`https://<ten-app>.azurewebsites.net`). Bật *HTTPS Only* ở *Configuration* > *General settings*.
-7. Xem lỗi khởi động ở *Log stream* hoặc *Diagnose and solve problems*.
+- Thư mục `/opt/swms` thuộc `root`, dùng `deploy/compose.yml`, `deploy/deploy.sh` và `deploy/registry-deploy.sh`. Đặt `SWMS_IMAGE`, `SQL_SA_PASSWORD` và `SQL_APP_PASSWORD` trong `/opt/swms/.env` (quyền `600`). Mật khẩu SQL dùng chữ, số và ký tự `_!`. Tạo `/opt/swms/backups` với chủ sở hữu UID `10001` để SQL Server ghi bản sao lưu.
+- Lần đầu, đặt mật khẩu mạnh cho tài khoản `quantri` qua `Deployment__AdminPassword` trong `/opt/swms/.bootstrap.env` (quyền `600`). Lệnh deploy chạy migration bằng tài khoản quản trị SQL, tạo vai trò và tài khoản quản trị ban đầu. Sau khi xác nhận đăng nhập, chuyển tệp này ra khỏi đường dẫn bootstrap. Web dùng tài khoản SQL chỉ đọc/ghi dữ liệu.
+- Dùng `deploy/nginx.conf` làm virtual host riêng. Với máy mới, phục vụ đường dẫn ACME qua HTTP từ `/var/www/swms-acme`, cấp chứng chỉ bằng `certbot certonly --webroot -w /var/www/swms-acme -d swms.atlasplatform12.tech` rồi bật cấu hình HTTPS. Kiểm tra bằng `nginx -t` trước khi reload.
+- Kiểm tra dung lượng tại `/opt/swms/backups`. Mỗi bản triển khai tạo và xác minh bản sao SQL trước khi chạy migration. Sao lưu định kỳ ra nơi lưu trữ khác nếu vận hành dữ liệu thật.
+
+### Bật GitHub Actions
+
+1. Tạo môi trường GitHub `production` và giới hạn ở nhánh `main`. Đặt biến cấp repo `SWMS_SSH_HOST=163.61.182.201`.
+2. Tạo tài khoản SSH `swms-deploy` trên VPS. Cài `deploy/ssh-command.sh` thành `/usr/local/bin/swms-ssh-command` do root sở hữu. Cấu hình khóa công khai trong `authorized_keys` với tiền tố `restrict,command="/usr/local/bin/swms-ssh-command"`. Cấp sudo giới hạn vào `/opt/swms/registry-deploy.sh`, file do root quản lý.
+3. Đặt hai secrets của môi trường `production`. `SWMS_SSH_KEY` chứa khóa riêng dành cho deploy. `SWMS_SSH_KNOWN_HOSTS` chứa dòng `known_hosts` của VPS đã đối chiếu khóa host.
+4. Gộp thay đổi vào `main` hoặc chạy **Actions → CI/CD → Run workflow** trên `main`. Workflow đưa image lên GHCR theo mã commit và gửi digest đến VPS. Kiểm tra `https://swms.atlasplatform12.tech/healthz` từ runner.
+
+### Khi deploy thất bại
+
+Xem `sudo docker compose --project-directory /opt/swms logs web`. Nếu lịch sử migration không thay đổi, script thử khởi động lại image trước. Nếu đã áp migration, đối chiếu khả năng tương thích của image trước và bản sao SQL trong `/opt/swms/backups` trước khi quay lui.
 
 ## Kiểm tra sau khi triển khai
 

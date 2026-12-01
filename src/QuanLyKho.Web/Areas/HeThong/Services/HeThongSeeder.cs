@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using QuanLyKho.Web.Areas.HeThong.Models;
+using QuanLyKho.Web.Contracts;
 using QuanLyKho.Web.Data;
 using QuanLyKho.Web.SeedData;
 
@@ -17,7 +18,7 @@ public sealed class HeThongSeeder(IConfiguration cauHinh, IMatKhauService matKha
 {
     public int ThuTu => 1;
 
-    public async Task SeedAsync(KhoDbContext db, CancellationToken ct = default)
+    private static async Task NapVaiTroVaQuyenAsync(KhoDbContext db, CancellationToken ct)
     {
         // 1. Vai trò (cột identity nên phải bật IDENTITY_INSERT để giữ mã mẫu)
         var coSan = (await db.VaiTro.Select(v => v.TenVaiTro).ToListAsync(ct)).ToHashSet();
@@ -36,7 +37,33 @@ public sealed class HeThongSeeder(IConfiguration cauHinh, IMatKhauService matKha
             db.PhanQuyen.AddRange(quyenMoi);
             await db.SaveChangesAsync(ct);
         }
+    }
 
+    public async Task TaoQuanTriDauTienAsync(KhoDbContext db, string password, CancellationToken ct = default)
+    {
+        if (await db.NguoiDung.AnyAsync(ct))
+            return;
+
+        const string tenDangNhap = "quantri";
+        var kiemTra = matKhau.KiemTraDoManh(password, tenDangNhap);
+        if (!kiemTra.ThanhCong)
+            throw new InvalidOperationException(kiemTra.ThongBao);
+
+        await NapVaiTroVaQuyenAsync(db, ct);
+        var vaiTro = await db.VaiTro.SingleAsync(v => v.TenVaiTro == VaiTroTen.QuanTriVien, ct);
+        db.NguoiDung.Add(new NguoiDung
+        {
+            TenDangNhap = tenDangNhap,
+            MatKhauHash = matKhau.Bam(password),
+            HoTen = "Quản trị hệ thống",
+            MaVaiTro = vaiTro.MaVaiTro,
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task SeedAsync(KhoDbContext db, CancellationToken ct = default)
+    {
+        await NapVaiTroVaQuyenAsync(db, ct);
         // 3. Người dùng mẫu
         var mk = cauHinh[BoNhoHeThongStore.KhoaCauHinhMatKhauMau];
         var kiemTra = matKhau.KiemTraDoManh(mk);

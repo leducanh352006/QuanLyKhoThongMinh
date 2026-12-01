@@ -13,6 +13,7 @@ jobs:
     if: >-
       github.repository == 'leducanh352006/QuanLyKhoThongMinh' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
@@ -31,9 +32,12 @@ jobs:
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
           CI_RUN_ID: ${{ github.event.workflow_run.id }}
+          CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           set -euo pipefail
           repo=$GITHUB_REPOSITORY
+          gh api "repos/$repo/actions/runs/$CI_RUN_ID/attempts/$CI_ATTEMPT/jobs" |
+            jq -e 'any(.jobs[]; .name == "build-test" and .conclusion == "success")' >/dev/null
           branch_path=$(jq -nr --arg branch "$BRANCH" '$branch | @uri')
           current=$(gh api "repos/$repo/branches/$branch_path" --jq .commit.sha)
           if [[ "$current" != "$TESTED_SHA" ]]; then

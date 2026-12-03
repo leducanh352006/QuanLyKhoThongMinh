@@ -54,13 +54,15 @@
                 }
                 @if (khongCho.Count > 0 && dangCho.Count > 0)
                 {
-                    <p class="small text-muted mt-3 mb-0">
-                        Không có gì chờ:
-                        @for (var i = 0; i < khongCho.Count; i++)
-                        {
-                            <a class="link-secondary" href="@Url.Action(khongCho[i].Action, khongCho[i].Controller, khongCho[i].Route)">@khongCho[i].Ten</a>@(i < khongCho.Count - 1 ? " · " : ".")
-                        }
-                    </p>
+                    <details class="viec-trong mt-3">
+                        <summary class="small text-muted">@khongCho.Count việc khác hiện không có gì chờ</summary>
+                        <ul class="small mb-0 mt-2">
+                            @foreach (var v in khongCho)
+                            {
+                                <li><a class="link-secondary" href="@Url.Action(v.Action, v.Controller, v.Route)">@v.Ten</a></li>
+                            }
+                        </ul>
+                    </details>
                 }
             </section>
         }

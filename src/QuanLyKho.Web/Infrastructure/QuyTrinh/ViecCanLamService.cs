@@ -51,9 +51,11 @@ public sealed class ViecCanLamService(DuocLam duocLam, INguoiDungHienTai hienTai
             ds.Add(await Dem("Xuất kho", "Phiếu xuất chờ duyệt", "Xem gợi ý lô, ô cần lấy rồi duyệt phiếu.",
                 db.PhieuXuat.Where(p => p.TrangThai == PhieuXuat.Nhap).Select(p => p.MaPX),
                 "XuatKho", "PhieuXuat", "Sua", "Index", new() { ["trangThai"] = PhieuXuat.Nhap }, ct));
-        else if (await duocLam.Hoi("XuatKho", "PhieuXuat", LoaiChungTu.XK, QuyenThaoTac.Them, ct))
+        else if (!await duocLam.Hoi("XuatKho", "LayHang", LoaiChungTu.XK, QuyenThaoTac.Sua, ct)
+                 && await duocLam.Hoi("XuatKho", "PhieuXuat", LoaiChungTu.XK, QuyenThaoTac.Them, ct))
         {
-            // Người lập phiếu không duyệt được (nhân viên bán hàng): theo dõi phiếu của chính mình.
+            // Người chỉ lập phiếu, không duyệt và không làm việc trong kho (nhân viên bán hàng): theo dõi phiếu của chính mình.
+            // Thủ kho cũng không duyệt được nhưng đã có các việc lấy hàng, đối chiếu bên dưới nên không cần hai việc này.
             ds.Add(await Dem("Xuất kho", "Phiếu bạn lập đang chờ duyệt", "Quản lý kho sẽ duyệt; còn sửa được khi chưa duyệt.",
                 db.PhieuXuat.Where(p => p.TrangThai == PhieuXuat.Nhap && p.MaNguoiLap == nd.MaND).Select(p => p.MaPX),
                 "XuatKho", "PhieuXuat", "Sua", "Index", new() { ["trangThai"] = PhieuXuat.Nhap, ["cuaToi"] = true }, ct));

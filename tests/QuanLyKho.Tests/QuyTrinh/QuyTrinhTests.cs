@@ -180,6 +180,7 @@ public class QuyTrinhTests
         Assert.Contains("Hàng chờ xếp vào ô", thuKho);
         Assert.DoesNotContain("Phiếu xuất chờ duyệt", thuKho);          // thủ kho không có quyền duyệt phiếu xuất
         Assert.DoesNotContain("Phiếu chuyển chờ duyệt", thuKho);
+        Assert.DoesNotContain(thuKho, t => t.StartsWith("Phiếu bạn lập"));   // việc theo dõi phiếu mình lập chỉ dành cho người bán hàng
 
         var quanLy = await TenViec(MoiTruongThu.QuanLyKho);
         Assert.Contains("Phiếu xuất chờ duyệt", quanLy);

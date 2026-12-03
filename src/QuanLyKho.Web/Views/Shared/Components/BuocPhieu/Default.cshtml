@@ -1,0 +1,45 @@
+@using QuanLyKho.Web.Infrastructure.QuyTrinh
+@model BuocPhieuViewModel
+@{
+    var qt = Model.QuyTrinh;
+    var tiep = qt.Tiep;
+}
+
+<nav class="quy-trinh" aria-label="Các bước của phiếu">
+    <ol class="quy-trinh-buoc">
+        @for (var i = 0; i < qt.Buoc.Count; i++)
+        {
+            var b = qt.Buoc[i];
+            var lop = b.TinhTrang switch { TinhTrangBuoc.Xong => "xong", TinhTrangBuoc.DangLam => "dang-lam", _ => "chua-toi" };
+            <li class="@lop" aria-current="@(b.TinhTrang == TinhTrangBuoc.DangLam ? "step" : null)">
+                <span class="quy-trinh-so" aria-hidden="true">@(b.TinhTrang == TinhTrangBuoc.Xong ? "✓" : (i + 1).ToString())</span>
+                <span>@b.Ten</span>
+                @if (b.TinhTrang == TinhTrangBuoc.Xong) { <span class="visually-hidden">(đã xong)</span> }
+            </li>
+        }
+    </ol>
+
+    <div class="quy-trinh-tiep">
+        @if (qt.DaHuy)
+        {
+            <span class="nhan nhan-loi">Phiếu đã hủy</span>
+        }
+        else if (tiep is null)
+        {
+            <span class="nhan nhan-tot">Phiếu đã hoàn tất</span>
+        }
+        else if (Model.TiepONgayTrangNay)
+        {
+            <span>Bước tiếp: <strong>@tiep.Ten</strong> @(Model.DuocLamTiep ? "ngay trên trang này." : $"(chờ {tiep.ChoAi}).")</span>
+        }
+        else if (Model.DuocLamTiep)
+        {
+            <span>Bước tiếp: <strong>@tiep.Ten</strong></span>
+            <a class="btn btn-primary btn-sm" asp-area="@tiep.Area" asp-controller="@tiep.Controller" asp-action="@tiep.Action" asp-route-id="@Model.MaPhieu">@tiep.NutChu →</a>
+        }
+        else
+        {
+            <span>Đang chờ <strong>@tiep.ChoAi</strong>: @tiep.Ten.ToLowerInvariant().</span>
+        }
+    </div>
+</nav>

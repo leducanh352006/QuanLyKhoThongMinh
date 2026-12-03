@@ -32,8 +32,14 @@ public class PhieuXuatController(
 
     // ---- Xem ----
 
-    /// <summary>Danh sách tìm theo số phiếu (chứa, không phân biệt hoa thường) và lọc theo khoảng thời gian lập phiếu (việc T2-8).</summary>
-    public async Task<IActionResult> Index(string? q, DateOnly? tuNgay, DateOnly? denNgay)
+    /// <summary>Trạng thái giả trong bộ lọc: gộp ba trạng thái kho đang làm (Đã duyệt, Đang lấy hàng, Đã đối chiếu).</summary>
+    public const string LocDangXuLy = "Đang xử lý";
+
+    /// <summary>
+    /// Danh sách tìm theo số phiếu (chứa, không phân biệt hoa thường) và lọc theo khoảng thời gian lập phiếu (việc T2-8).
+    /// Lọc thêm theo trạng thái và "chỉ phiếu tôi lập" để trang chủ mở thẳng danh sách việc đang chờ.
+    /// </summary>
+    public async Task<IActionResult> Index(string? q, DateOnly? tuNgay, DateOnly? denNgay, string? trangThai = null, bool cuaToi = false)
     {
         var truy = Db.PhieuXuat.Include(p => p.Kho).Include(p => p.ChiTiet).AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
@@ -43,10 +49,17 @@ public class PhieuXuatController(
         }
         if (tuNgay is DateOnly tu) truy = truy.Where(p => p.ThoiGian >= DauNgayUtc(tu));
         if (denNgay is DateOnly den) truy = truy.Where(p => p.ThoiGian <= DauNgayUtc(den.AddDays(1)).AddTicks(-1));
+        if (trangThai == LocDangXuLy)
+            truy = truy.Where(p => p.TrangThai == PhieuXuat.DaDuyet || p.TrangThai == PhieuXuat.DangLayHang || p.TrangThai == PhieuXuat.DaDoiChieu);
+        else if (!string.IsNullOrWhiteSpace(trangThai))
+            truy = truy.Where(p => p.TrangThai == trangThai);
+        if (cuaToi && hienTai.Lay() is { } toi) truy = truy.Where(p => p.MaNguoiLap == toi.MaND);
 
         ViewBag.Q = q;
         ViewBag.TuNgay = tuNgay;
         ViewBag.DenNgay = denNgay;
+        ViewBag.TrangThai = trangThai;
+        ViewBag.CuaToi = cuaToi;
         return View(await truy.OrderByDescending(p => p.MaPX).Take(200).ToListAsync());
     }
 

@@ -1,8 +1,16 @@
 namespace QuanLyKho.Web.Infrastructure.Menu;
 
-/// <summary>Một mục menu trỏ tới một màn hình. <paramref name="VaiTro"/> là các vai trò được thấy mục này.</summary>
+/// <summary>
+/// Một mục menu trỏ tới một màn hình. <paramref name="VaiTro"/> là các vai trò được thấy mục này.
+/// <paramref name="Phu"/> = true là màn hình danh mục, tra cứu hoặc cài đặt (ít dùng hằng ngày): menu bên trái gom các mục này vào
+/// phần "Danh mục và tra cứu" thu gọn, để phần trên chỉ còn các việc làm hằng ngày.
+/// </summary>
 public sealed record MenuMuc(
-    string Ten, string MoTa, string Area, string Controller, string Action, IReadOnlyList<string> VaiTro);
+    string Ten, string MoTa, string Area, string Controller, string Action, IReadOnlyList<string> VaiTro, bool Phu = false)
+{
+    /// <summary>Mục "Tổng quan" của một Area. Menu bên trái và trang chủ không hiện mục này nữa vì trang chủ đã liệt kê việc cần làm.</summary>
+    public bool LaTongQuan => Controller == "TrangChu";
+}
 
 public sealed record MenuNhom(string Ten, IReadOnlyList<MenuMuc> Muc);
 

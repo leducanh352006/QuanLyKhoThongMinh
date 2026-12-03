@@ -12,6 +12,7 @@ public sealed record TrangChuViewModel(
     DatabaseStatus Csdl,
     string MoiTruong,
     bool LaDevelopment,
-    TomTatDuLieuMau DuLieuMau);
+    TomTatDuLieuMau DuLieuMau,
+    IReadOnlyList<QuanLyKho.Web.Infrastructure.QuyTrinh.Viec>? Viec = null);
 
 public sealed record LoiViewModel(string? MaYeuCau);

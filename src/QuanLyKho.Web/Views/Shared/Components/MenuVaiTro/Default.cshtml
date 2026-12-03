@@ -19,8 +19,11 @@
         <p class="menu-trong">Chưa có chức năng nào cho tài khoản này.</p>
     }
 
+    @* Phần trên chỉ có việc làm hằng ngày; mục "Tổng quan" bỏ hẳn (trang chủ đã thay), mục danh mục, tra cứu gom xuống phần thu gọn cuối menu. *@
     @foreach (var nhom in Model.Nhom)
     {
+        var chinh = nhom.Muc.Where(m => !m.Phu && !m.LaTongQuan).ToList();
+        if (chinh.Count == 0) { continue; }
         <h2 class="menu-nhom">
             @switch (nhom.Ten)
             {
@@ -43,7 +46,7 @@
             <span>@nhom.Ten</span>
         </h2>
         <ul class="menu-danh-sach">
-            @foreach (var muc in nhom.Muc)
+            @foreach (var muc in chinh)
             {
                 var dangChon = string.Equals(muc.Area, Model.AreaHienTai, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(muc.Controller, Model.ControllerHienTai, StringComparison.OrdinalIgnoreCase);
@@ -55,5 +58,34 @@
                 </li>
             }
         </ul>
+    }
+
+    @{
+        var phu = Model.Nhom.SelectMany(n => n.Muc.Where(m => m.Phu)).ToList();
+        bool DangChon(QuanLyKho.Web.Infrastructure.Menu.MenuMuc m) =>
+            string.Equals(m.Area, Model.AreaHienTai, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(m.Controller, Model.ControllerHienTai, StringComparison.OrdinalIgnoreCase);
+    }
+    @if (phu.Count > 0)
+    {
+        <details class="menu-phu" open="@phu.Any(DangChon)">
+            <summary class="menu-nhom">
+                <svg class="menu-nhom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                <span>Danh mục và tra cứu</span>
+                <span class="menu-phu-so">@phu.Count</span>
+            </summary>
+            <ul class="menu-danh-sach">
+                @foreach (var muc in phu)
+                {
+                    var dangChon = DangChon(muc);
+                    <li>
+                        <a class="menu-muc@(dangChon ? " dang-chon" : "")" asp-area="@muc.Area" asp-controller="@muc.Controller" asp-action="@muc.Action"
+                           aria-current="@(dangChon ? "page" : null)">
+                            <span>@muc.Ten</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </details>
     }
 </nav>

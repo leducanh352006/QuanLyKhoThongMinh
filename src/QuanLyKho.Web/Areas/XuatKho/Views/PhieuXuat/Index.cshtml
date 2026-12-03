@@ -5,6 +5,10 @@
     var q = (string?)ViewBag.Q;
     var tuNgay = (DateOnly?)ViewBag.TuNgay;
     var denNgay = (DateOnly?)ViewBag.DenNgay;
+    var trangThai = (string?)ViewBag.TrangThai;
+    var cuaToi = ViewBag.CuaToi is true;
+    var dsTrangThai = new[] { PhieuXuat.Nhap, QuanLyKho.Web.Areas.XuatKho.Controllers.PhieuXuatController.LocDangXuLy,
+        PhieuXuat.DaDuyet, PhieuXuat.DangLayHang, PhieuXuat.DaDoiChieu, PhieuXuat.HoanTat, PhieuXuat.DaHuy };
 }
 
 <header class="trang-dau d-flex flex-wrap justify-content-between align-items-end gap-2">
@@ -16,19 +20,35 @@
 </header>
 
 <form method="get" asp-action="Index" class="mb-3 row g-2 align-items-end">
-    <div class="col-md-4">
+    <div class="col-md-3">
         <label for="loQ" class="form-label">Số phiếu hoặc nơi nhận</label>
         <input id="loQ" name="q" class="form-control" value="@q" placeholder="Ví dụ: XK000012 hoặc tên khách hàng" maxlength="150" />
     </div>
-    <div class="col-md-3">
+    <div class="col-md-2">
         <label for="loTu" class="form-label">Từ ngày</label>
         <input id="loTu" name="tuNgay" type="date" class="form-control" value="@tuNgay?.ToString("yyyy-MM-dd")" />
     </div>
-    <div class="col-md-3">
+    <div class="col-md-2">
         <label for="loDen" class="form-label">Đến ngày</label>
         <input id="loDen" name="denNgay" type="date" class="form-control" value="@denNgay?.ToString("yyyy-MM-dd")" />
     </div>
     <div class="col-md-2">
+        <label for="loTrangThai" class="form-label">Trạng thái</label>
+        <select id="loTrangThai" name="trangThai" class="form-select">
+            <option value="">Tất cả</option>
+            @foreach (var tt in dsTrangThai)
+            {
+                <option selected="@(trangThai == tt)">@tt</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-center">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="loCuaToi" name="cuaToi" value="true" checked="@cuaToi" />
+            <label class="form-check-label" for="loCuaToi">Chỉ phiếu tôi lập</label>
+        </div>
+    </div>
+    <div class="col-md-1">
         <button type="submit" class="btn btn-outline-primary w-100">Lọc</button>
     </div>
 </form>

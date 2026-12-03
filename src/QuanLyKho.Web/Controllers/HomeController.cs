@@ -13,7 +13,8 @@ public class HomeController(
     IMenuService menu,
     IDatabaseStatusService csdl,
     IWebHostEnvironment env,
-    QuanLyKho.Web.Infrastructure.CongCuThu congCuThu) : Controller
+    QuanLyKho.Web.Infrastructure.CongCuThu congCuThu,
+    QuanLyKho.Web.Infrastructure.QuyTrinh.ViecCanLamService viecCanLam) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -33,7 +34,8 @@ public class HomeController(
             await csdl.KiemTraAsync(ct),
             env.EnvironmentName,
             congCuThu.Bat,   // môi trường, dữ liệu mẫu, khung "Dành cho nhóm phát triển": chỉ khi bật công cụ thử
-            mau);
+            mau,
+            nguoiDung is null ? null : await viecCanLam.LayAsync(ct));
 
         ViewData["Title"] = "Trang chủ";
         return View(vm);

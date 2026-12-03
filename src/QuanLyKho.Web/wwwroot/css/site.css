@@ -130,6 +130,14 @@ body { background: var(--k-nen); color: var(--k-chu); line-height: 1.5; }
 }
 .menu-muc:focus-visible { outline-offset: -2px; }
 .menu-trong { padding: .75rem 1rem; color: #94a3b8; font-size: .9rem; }
+/* Phần "Danh mục và tra cứu" thu gọn cuối menu: bấm tiêu đề để mở, tự mở khi đang ở một màn hình trong phần này. */
+.menu-phu { margin-top: .5rem; border-top: 1px solid #1e293b; }
+.menu-phu > summary { cursor: pointer; list-style: none; }
+.menu-phu > summary::-webkit-details-marker { display: none; }
+.menu-phu > summary::after { content: "▸"; margin-left: auto; transition: transform .12s ease; }
+.menu-phu[open] > summary::after { transform: rotate(90deg); }
+.menu-phu > summary:hover { color: #e2e8f0; }
+.menu-phu-so { font-weight: 600; color: #64748b; }
 
 @media (min-width: 992px) {
     .khung { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); min-height: calc(100vh - var(--k-cao-thanh-tren)); }
@@ -193,6 +201,23 @@ body { background: var(--k-nen); color: var(--k-chu); line-height: 1.5; }
 .danh-sach-viec { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .5rem; max-width: 48rem; }
 .viec-ten { display: block; font-weight: 600; color: var(--k-chu); margin-bottom: .15rem; }
 .viec-mota { display: block; color: var(--k-chu-phu); font-size: .86rem; line-height: 1.4; }
+
+/* Trang chủ "Việc cần làm": mỗi thẻ là một loại việc đang có phiếu chờ, số lớn bên trái, bấm là tới đúng màn hình làm việc đó. */
+.luoi-viec {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .65rem;
+}
+.the-viec {
+    display: flex; gap: .85rem; align-items: flex-start; height: 100%;
+    padding: .85rem .95rem; text-decoration: none; color: var(--k-chu);
+    background: #fffbeb; border: 1px solid #fcd34d; border-left: 4px solid var(--k-nhan); border-radius: .5rem;
+    transition: border-color .12s ease, background-color .12s ease;
+}
+.the-viec:hover { background: #fef3c7; border-color: var(--k-nhan); color: var(--k-chu); }
+.the-viec-so { font-size: 1.9rem; font-weight: 700; line-height: 1; color: var(--k-chuy-chu); min-width: 2.2rem; text-align: center; }
+.the-viec-nhom { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--k-chu-phu); }
+.the-viec-mo { display: block; margin-top: .35rem; font-size: .84rem; font-weight: 600; color: var(--k-chinh); }
+.viec-xong { color: var(--k-tot-chu); font-weight: 600; }
 
 .trang-thai { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .55rem .75rem; margin: 0; font-size: .9rem; }
 .trang-thai dt { font-weight: 600; color: var(--k-chu-phu); }
@@ -419,3 +444,21 @@ body { background: var(--k-nen); color: var(--k-chu); line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* Thanh bước trên đầu phiếu: bước đã xong (xanh lá, dấu ✓), bước đang làm (xanh dương đậm), bước chưa tới (xám); bên phải là nút đi tới bước tiếp. */
+.quy-trinh {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem;
+    margin: 0 0 1rem; padding: .65rem .85rem; background: var(--k-the); border: 1px solid var(--k-vien); border-radius: .6rem;
+}
+.quy-trinh-buoc { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.quy-trinh-buoc li { display: flex; align-items: center; gap: .4rem; padding: .25rem .6rem; border-radius: 999px; font-size: .88rem; color: var(--k-chu-phu); }
+.quy-trinh-buoc li + li::before { content: "›"; margin-right: .35rem; color: var(--k-vien-dam); }
+.quy-trinh-so {
+    display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem;
+    border-radius: 50%; font-size: .78rem; font-weight: 700; background: var(--k-xam-nen); color: var(--k-xam-chu);
+}
+.quy-trinh-buoc li.xong { color: var(--k-tot-chu); }
+.quy-trinh-buoc li.xong .quy-trinh-so { background: var(--k-tot-nen); color: var(--k-tot-chu); }
+.quy-trinh-buoc li.dang-lam { background: var(--k-lam-nen); color: var(--k-lam-chu); font-weight: 600; }
+.quy-trinh-buoc li.dang-lam .quy-trinh-so { background: var(--k-chinh); color: #fff; }
+.quy-trinh-tiep { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .92rem; }

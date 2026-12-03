@@ -53,6 +53,8 @@
     </div>
 </header>
 
+@await Component.InvokeAsync("BuocPhieu", new { loai = "CK", id = Model.MaPC })
+
 @if (TempData["ThongBao"] is string tb) { <div class="alert alert-success" role="status">@tb</div> }
 @if ((TempData["Loi"] ?? ViewData["Loi"]) is string loi) { <div class="alert alert-danger" role="alert">@loi</div> }
 

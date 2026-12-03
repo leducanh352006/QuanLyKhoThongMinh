@@ -15,11 +15,64 @@
 
 <div class="row g-4">
     <div class="col-12 col-xl-8">
-        @if (Model.Nhom.Count > 0)
+        @if (Model.Viec is { } viec)
+        {
+            // Việc có phiếu đang chờ hiện thành thẻ lớn; việc không có gì chờ gom thành một dòng nhỏ bên dưới.
+            var dangCho = viec.Where(v => v.SoLuong > 0).ToList();
+            var khongCho = viec.Where(v => v.SoLuong == 0).ToList();
+            <section class="khung-the mb-3" aria-labelledby="tieuDeViecCanLam">
+                <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                    <h2 id="tieuDeViecCanLam" class="h6 mb-0 fw-bold text-uppercase text-secondary">Việc cần làm</h2>
+                    <span class="small text-muted so-bang">@dangCho.Sum(v => v.SoLuong) phiếu đang chờ</span>
+                </div>
+                @if (viec.Count == 0)
+                {
+                    <p class="mb-0 text-muted">Vai trò này không phụ trách bước nào của phiếu. Dùng menu bên trái để mở chức năng.</p>
+                }
+                else if (dangCho.Count == 0)
+                {
+                    <p class="viec-xong mb-0">Không có việc nào đang chờ bạn.</p>
+                }
+                else
+                {
+                    <ul class="luoi-viec">
+                        @foreach (var v in dangCho)
+                        {
+                            <li>
+                                <a class="the-viec" href="@Url.Action(v.Action, v.Controller, v.Route)">
+                                    <span class="the-viec-so so-bang">@v.SoLuong</span>
+                                    <span>
+                                        <span class="the-viec-nhom">@v.Nhom</span>
+                                        <span class="viec-ten">@v.Ten</span>
+                                        <span class="viec-mota">@v.MoTa</span>
+                                        <span class="the-viec-mo">@(v.SoLuong == 1 ? "Mở phiếu →" : "Xem danh sách →")</span>
+                                    </span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (khongCho.Count > 0 && dangCho.Count > 0)
+                {
+                    <p class="small text-muted mt-3 mb-0">
+                        Không có gì chờ:
+                        @for (var i = 0; i < khongCho.Count; i++)
+                        {
+                            <a class="link-secondary" href="@Url.Action(khongCho[i].Action, khongCho[i].Controller, khongCho[i].Route)">@khongCho[i].Ten</a>@(i < khongCho.Count - 1 ? " · " : ".")
+                        }
+                    </p>
+                }
+            </section>
+        }
+
+        @{
+            var nhomHien = Model.Nhom.Select(n => (n.Ten, Muc: n.Muc.Where(m => !m.LaTongQuan).ToList())).Where(n => n.Muc.Count > 0).ToList();
+        }
+        @if (nhomHien.Count > 0)
         {
             <section aria-labelledby="tieuDeViec" class="d-grid gap-3">
-                <h2 id="tieuDeViec" class="visually-hidden">Các phân hệ chức năng theo vai trò</h2>
-                @foreach (var nhom in Model.Nhom)
+                <h2 id="tieuDeViec" class="h6 mb-0 mt-2 fw-bold text-uppercase text-secondary">Tất cả chức năng</h2>
+                @foreach (var nhom in nhomHien)
                 {
                     <div class="khung-the">
                         <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">

@@ -1,0 +1,78 @@
+name: Merge feature sau CI
+
+on:
+  workflow_run:
+    workflows: [CI/CD]
+    types: [completed]
+    branches: ['feature/**']
+
+permissions: {}
+
+jobs:
+  merge-feature:
+    if: >-
+      github.repository == 'leducanh352006/QuanLyKhoThongMinh' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: feature-merge-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge đúng commit đã qua kiểm thử
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
+          CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          repo=$GITHUB_REPOSITORY
+          gh api "repos/$repo/actions/runs/$CI_RUN_ID/attempts/$CI_ATTEMPT/jobs" |
+            jq -e 'any(.jobs[]; .name == "build-test" and .conclusion == "success")' >/dev/null
+          branch_path=$(jq -nr --arg branch "$BRANCH" '$branch | @uri')
+          current=$(gh api "repos/$repo/branches/$branch_path" --jq .commit.sha)
+          if [[ "$current" != "$TESTED_SHA" ]]; then
+            echo 'Nhánh đã có commit mới hơn. Đợi CI cho commit mới.'
+            exit 0
+          fi
+
+          prs=$(gh api --method GET "repos/$repo/pulls" -f state=open -f base=main \
+            -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH")
+          if jq -e 'any(.[]; .user.login != "github-actions[bot]")' <<< "$prs" >/dev/null; then
+            echo 'Nhánh đã có pull request của thành viên. Chờ nhóm duyệt và merge.'
+            exit 0
+          fi
+
+          pr=$(jq -r '.[0].number // empty' <<< "$prs")
+          if [[ -z "$pr" ]]; then
+            pr=$(gh api --method POST "repos/$repo/pulls" -f head="$BRANCH" -f base=main \
+              -f title="Gộp tự động $BRANCH" \
+              -f body="CI đã đạt cho $TESTED_SHA. Lần chạy: $GITHUB_SERVER_URL/$repo/actions/runs/$CI_RUN_ID" \
+              --jq .number)
+          fi
+
+          mergeable=null
+          for attempt in {1..12}; do
+            mergeable=$(gh api "repos/$repo/pulls/$pr" --jq .mergeable)
+            if [[ "$mergeable" != null && -n "$mergeable" ]]; then break; fi
+            sleep 3
+          done
+          if [[ "$mergeable" != true ]]; then
+            echo "PR #$pr chưa thể merge. Kiểm tra xung đột với main." >&2
+            exit 1
+          fi
+
+          gh api --method PUT "repos/$repo/pulls/$pr/merge" -f sha="$TESTED_SHA" \
+            -f merge_method=squash | jq -e 'select(.merged) | .sha'
+
+          # GitHub không tạo lần chạy push mới cho merge dùng GITHUB_TOKEN.
+          gh workflow run ci.yml --repo "$repo" --ref main
